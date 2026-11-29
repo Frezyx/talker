@@ -1,3 +1,10 @@
+analyzer:
+  exclude:
+    - build/**
+  errors:
+    # Legacy Material/Cupertino imports preserve the package's public API.
+    # Migrating to the standalone UI packages requires a major release.
+    deprecated_member_use: ignore
 include: package:flutter_lints/flutter.yaml
 
 # Additional information about this file can be found at

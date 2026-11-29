@@ -3,10 +3,14 @@ name: talker_flutter
 on:
   push:
     paths:
+      - ".fvmrc"
+      - ".github/workflows/test.yaml"
       - "packages/talker_flutter/**"
       - ".github/workflows/talker_flutter.yaml"
   pull_request:
     paths:
+      - ".fvmrc"
+      - ".github/workflows/test.yaml"
       - "packages/talker_flutter/**"
       - ".github/workflows/talker_flutter.yaml"
 permissions:

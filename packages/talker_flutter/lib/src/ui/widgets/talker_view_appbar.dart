@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:group_button/group_button.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/controller/controller.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -42,9 +41,9 @@ class TalkerViewAppBar extends StatefulWidget {
 
 class _TalkerViewAppBarState extends State<TalkerViewAppBar>
     with WidgetsBindingObserver {
-  final GlobalKey _groupButtonKey = GlobalKey();
+  final GlobalKey _filtersRowKey = GlobalKey();
   final GlobalKey _searchTextFieldKey = GlobalKey();
-  final _bcontroller = GroupButtonController();
+  final Set<String> _selectedKeys = {};
 
   double? _spaceBarHeight;
 
@@ -59,11 +58,7 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
     WidgetsBinding.instance
       ..addObserver(this)
       ..addPostFrameCallback(_addPostFrameCallback);
-    final indexes = widget.talker.filter.enabledKeys
-        .map((e) => widget.keys.indexOf(e))
-        .where((index) => index >= 0)
-        .toList();
-    _bcontroller.selectIndexes(indexes);
+    _selectedKeys.addAll(widget.talker.filter.enabledKeys);
     super.initState();
   }
 
@@ -73,20 +68,27 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
     super.didChangeMetrics();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   void _addPostFrameCallback(Duration timestamp) => _calculateHeight();
 
   void _calculateHeight() {
-    final groupBtnRenderBox =
-        _groupButtonKey.currentContext?.findRenderObject() as RenderBox?;
-    if (groupBtnRenderBox == null) return;
+    final filtersRenderBox =
+        _filtersRowKey.currentContext?.findRenderObject() as RenderBox?;
+    if (filtersRenderBox == null) return;
 
     final searchFieldRenderBox =
         _searchTextFieldKey.currentContext?.findRenderObject() as RenderBox?;
     if (searchFieldRenderBox == null) return;
 
     setState(() {
-      _spaceBarHeight = searchFieldRenderBox.size.height +
-          groupBtnRenderBox.size.height +
+      _spaceBarHeight =
+          searchFieldRenderBox.size.height +
+          filtersRenderBox.size.height +
           _defaultToolbarHeight +
           _padding;
     });
@@ -95,7 +97,7 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final uniqKeys = widget.uniqKeys..removeWhere((e) => e == null);
+    final uniqKeys = widget.uniqKeys.whereType<String>();
     return SliverAppBar(
       backgroundColor: widget.talkerTheme.backgroundColor,
       elevation: 0,
@@ -126,10 +128,7 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
         UnconstrainedBox(
           child: IconButton(
             onPressed: widget.onActionsTap,
-            icon: Icon(
-              Icons.menu_rounded,
-              color: widget.talkerTheme.textColor,
-            ),
+            icon: Icon(Icons.menu_rounded, color: widget.talkerTheme.textColor),
           ),
         ),
         const SizedBox(width: 10),
@@ -137,9 +136,7 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
       title: widget.title != null
           ? Text(
               widget.title!,
-              style: TextStyle(
-                color: widget.talkerTheme.textColor,
-              ),
+              style: TextStyle(color: widget.talkerTheme.textColor),
             )
           : null,
       flexibleSpace: FlexibleSpaceBar(
@@ -152,51 +149,12 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: GroupButton(
-                    key: _groupButtonKey,
-                    controller: _bcontroller,
-                    isRadio: false,
-                    buttonBuilder: (selected, key, context) {
-                      final count = widget.keys.where((e) => e == key).length;
-                      final title = key != null
-                          ? widget.talker.settings.getTitleByKey(key)
-                          : 'undefined';
-                      return Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          border:
-                              Border.all(color: widget.talkerTheme.textColor),
-                          borderRadius: BorderRadius.circular(10),
-                          color: selected
-                              ? theme.colorScheme.primaryContainer
-                              : widget.talkerTheme.cardColor,
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              '$count',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: widget.talkerTheme.textColor,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              title,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: widget.talkerTheme.textColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                    onSelected: (_, i, selected) => _onToggleKey(
-                      uniqKeys[i],
-                      selected,
-                    ),
-                    buttons: uniqKeys,
+                  child: Row(
+                    key: _filtersRowKey,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final key in uniqKeys) _buildFilterButton(theme, key),
+                    ],
                   ),
                 ),
                 const SizedBox(height: _padding),
@@ -213,9 +171,60 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
     );
   }
 
-  void _onToggleKey(String? key, bool selected) {
-    if (key == null) return;
-    widget.onToggleKey(key, selected);
+  Widget _buildFilterButton(ThemeData theme, String key) {
+    final selected = _selectedKeys.contains(key);
+    final count = widget.keys.where((item) => item == key).length;
+    final title = widget.talker.settings.getTitleByKey(key);
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            setState(() {
+              if (selected) {
+                _selectedKeys.remove(key);
+              } else {
+                _selectedKeys.add(key);
+              }
+            });
+            widget.onToggleKey(key, !selected);
+          },
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              border: Border.all(color: widget.talkerTheme.textColor),
+              borderRadius: BorderRadius.circular(10),
+              color: selected
+                  ? theme.colorScheme.primaryContainer
+                  : widget.talkerTheme.cardColor,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: widget.talkerTheme.textColor,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: widget.talkerTheme.textColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

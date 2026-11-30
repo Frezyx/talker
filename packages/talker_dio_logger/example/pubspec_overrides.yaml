@@ -5,3 +5,9 @@ dependency_overrides:
   talker_flutter:
     path:
       ../../talker_flutter
+  talker:
+    path:
+      ../../talker
+  talker_logger:
+    path:
+      ../../talker_logger

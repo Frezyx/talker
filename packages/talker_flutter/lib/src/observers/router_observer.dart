@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 /// Logging NavigatorObserver working on [Talker] base
@@ -22,10 +22,8 @@ class TalkerRouteObserver extends NavigatorObserver {
 }
 
 class TalkerRouteLog extends TalkerLog {
-  TalkerRouteLog({
-    required Route route,
-    bool isPush = true,
-  }) : super(_createMessage(route, isPush));
+  TalkerRouteLog({required Route route, bool isPush = true})
+    : super(_createMessage(route, isPush));
 
   @override
   AnsiPen get pen => AnsiPen()..xterm(135);
@@ -33,10 +31,7 @@ class TalkerRouteLog extends TalkerLog {
   @override
   String get key => TalkerKey.route;
 
-  static String _createMessage(
-    Route<dynamic> route,
-    bool isPush,
-  ) {
+  static String _createMessage(Route<dynamic> route, bool isPush) {
     final buffer = StringBuffer();
     buffer.write(isPush ? 'Open' : 'Close');
     buffer.write(' ');

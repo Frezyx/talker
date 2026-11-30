@@ -14,9 +14,7 @@ extension HistoryListFlutterText on List<TalkerData> {
 
   /// This method allows you to get
   /// full text of logs in history with formatting
-  String getFormattedText({
-    TimeFormat timeFormat = TimeFormat.timeAndSeconds,
-  }) {
+  String getFormattedText({TimeFormat timeFormat = TimeFormat.timeAndSeconds}) {
     final sb = StringBuffer();
     for (final data in this) {
       final text = data.generateTextMessage(timeFormat: timeFormat);

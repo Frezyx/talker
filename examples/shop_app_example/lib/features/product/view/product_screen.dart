@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:talker_shop_app_example/features/product/bloc/bloc.dart';
 import 'package:talker_shop_app_example/repositories/products/products.dart';
@@ -139,10 +139,12 @@ class _ProductScreenState extends State<ProductScreen> {
                                 ],
                               ),
                               const Spacer(flex: 1),
-                              const Column(
+                              // Flutter 3.50 web fails to evaluate const Column.
+                              // ignore: prefer_const_constructors
+                              Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
-                                children: [
+                                children: const [
                                   Flexible(
                                     child: Text(
                                       'Product details',
@@ -271,8 +273,10 @@ class AddToCartButton extends StatelessWidget {
           color: Colors.white,
         ),
       ),
-      label: const Row(
-        children: [
+      // Flutter 3.50 web fails to evaluate const Row.
+      // ignore: prefer_const_constructors
+      label: Row(
+        children: const [
           Text(
             'Add to card',
             style: TextStyle(color: Colors.white),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/utils/download_logs/donwload_logs.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -8,8 +8,8 @@ class TalkerViewController extends ChangeNotifier {
     required Talker talker,
     bool expandedLogs = true,
     isLogOrderReversed = true,
-  })  : _expandedLogs = expandedLogs,
-        _isLogOrderReversed = isLogOrderReversed;
+  }) : _expandedLogs = expandedLogs, // ignore: prefer_initializing_formals
+       _isLogOrderReversed = isLogOrderReversed;
 
   /// Filter for selecting specific logs and errors on [TalkerScreen] and [TalkerView]
   /// by their keys [TalkerData.key] and by string query [TalkerFilter.searchQuery]

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 class BaseBottomSheet extends StatelessWidget {
@@ -22,13 +22,8 @@ class BaseBottomSheet extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Container(
-        margin: EdgeInsets.only(
-          top: mq.padding.top + mq.viewInsets.top + 50,
-        ),
-        padding: EdgeInsets.only(
-          top: 20,
-          bottom: mq.padding.bottom,
-        ),
+        margin: EdgeInsets.only(top: mq.padding.top + mq.viewInsets.top + 50),
+        padding: EdgeInsets.only(top: 20, bottom: mq.padding.bottom),
         decoration: BoxDecoration(
           color: talkerScreenTheme.backgroundColor,
           borderRadius: BorderRadius.circular(16),
@@ -46,7 +41,9 @@ class BaseBottomSheet extends StatelessWidget {
                       child: Text(
                         title,
                         style: theme.textTheme.headlineSmall?.copyWith(
-                            color: talkerScreenTheme.textColor, fontSize: 28),
+                          color: talkerScreenTheme.textColor,
+                          fontSize: 28,
+                        ),
                       ),
                     ),
                     InkWell(

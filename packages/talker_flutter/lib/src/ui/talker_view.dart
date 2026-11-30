@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:talker_flutter/src/controller/controller.dart';
 import 'package:talker_flutter/src/ui/talker_monitor/talker_monitor.dart';
@@ -60,7 +60,8 @@ class TalkerView extends StatefulWidget {
 }
 
 class _TalkerViewState extends State<TalkerView> {
-  late final _controller = widget.controller ??
+  late final _controller =
+      widget.controller ??
       TalkerViewController(
         talker: widget.talker,
         expandedLogs: widget.isLogsExpanded,
@@ -101,22 +102,19 @@ class _TalkerViewState extends State<TalkerView> {
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
                   SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, i) {
-                        final data = _getListItem(filteredElements, i);
-                        if (widget.itemsBuilder != null) {
-                          return widget.itemsBuilder!.call(context, data);
-                        }
-                        return TalkerDataCard(
-                          data: data,
-                          backgroundColor: widget.theme.cardColor,
-                          onCopyTap: () => _copyTalkerDataItemText(data),
-                          expanded: _controller.expandedLogs,
-                          color: data.getFlutterColor(widget.theme),
-                        );
-                      },
-                      childCount: filteredElements.length,
-                    ),
+                    delegate: SliverChildBuilderDelegate((context, i) {
+                      final data = _getListItem(filteredElements, i);
+                      if (widget.itemsBuilder != null) {
+                        return widget.itemsBuilder!.call(context, data);
+                      }
+                      return TalkerDataCard(
+                        data: data,
+                        backgroundColor: widget.theme.cardColor,
+                        onCopyTap: () => _copyTalkerDataItemText(data),
+                        expanded: _controller.expandedLogs,
+                        color: data.getFlutterColor(widget.theme),
+                      );
+                    }, childCount: filteredElements.length),
                   ),
                 ],
               );
@@ -131,17 +129,17 @@ class _TalkerViewState extends State<TalkerView> {
       data.where((e) => _controller.filter.filter(e)).toList();
 
   void _onToggleKey(String key, bool selected) {
-    final action =
-        selected ? _controller.addFilterKey : _controller.removeFilterKey;
+    final action = selected
+        ? _controller.addFilterKey
+        : _controller.removeFilterKey;
     action(key);
   }
 
-  TalkerData _getListItem(
-    List<TalkerData> filteredElements,
-    int i,
-  ) {
-    final data = filteredElements[
-        _controller.isLogOrderReversed ? filteredElements.length - 1 - i : i];
+  TalkerData _getListItem(List<TalkerData> filteredElements, int i) {
+    final data =
+        filteredElements[_controller.isLogOrderReversed
+            ? filteredElements.length - 1 - i
+            : i];
     return data;
   }
 
@@ -165,25 +163,22 @@ class _TalkerViewState extends State<TalkerView> {
   void _openTalkerMonitor(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => TalkerMonitor(
-          theme: widget.theme,
-          talker: widget.talker,
-        ),
+        builder: (context) =>
+            TalkerMonitor(theme: widget.theme, talker: widget.talker),
       ),
     );
   }
 
   void _copyTalkerDataItemText(TalkerData data) {
-    final text =
-        data.generateTextMessage(timeFormat: widget.talker.settings.timeFormat);
+    final text = data.generateTextMessage(
+      timeFormat: widget.talker.settings.timeFormat,
+    );
     Clipboard.setData(ClipboardData(text: text));
     _showSnackBar(context, 'Log item is copied in clipboard');
   }
 
   void _showSnackBar(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _openActions(BuildContext context) async {
@@ -249,16 +244,23 @@ class _TalkerViewState extends State<TalkerView> {
   }
 
   void _copyAllLogs(BuildContext context) {
-    Clipboard.setData(ClipboardData(
-        text: widget.talker.history
-            .text(timeFormat: widget.talker.settings.timeFormat)));
+    Clipboard.setData(
+      ClipboardData(
+        text: widget.talker.history.text(
+          timeFormat: widget.talker.settings.timeFormat,
+        ),
+      ),
+    );
     _showSnackBar(context, 'All logs copied in buffer');
   }
 
   void _copyFilteredLogs(BuildContext context) {
-    Clipboard.setData(ClipboardData(
+    Clipboard.setData(
+      ClipboardData(
         text: _getFilteredLogs(widget.talker.history)
-            .text(timeFormat: widget.talker.settings.timeFormat)));
+            .text(timeFormat: widget.talker.settings.timeFormat),
+      ),
+    );
     _showSnackBar(context, 'All filtered logs copied in buffer');
   }
 }

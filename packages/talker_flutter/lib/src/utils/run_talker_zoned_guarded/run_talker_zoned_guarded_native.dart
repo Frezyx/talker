@@ -15,9 +15,11 @@ Future setupErrorHooks(Talker talker, {bool catchFlutterErrors = true}) async {
     return true;
   };
 
-  Isolate.current.addErrorListener(RawReceivePort((dynamic pair) async {
-    final isolateError = pair as List<dynamic>;
-    final error = isolateError.first.toString();
-    talker.handle(error);
-  }).sendPort);
+  Isolate.current.addErrorListener(
+    RawReceivePort((dynamic pair) async {
+      final isolateError = pair as List<dynamic>;
+      final error = isolateError.first.toString();
+      talker.handle(error);
+    }).sendPort,
+  );
 }

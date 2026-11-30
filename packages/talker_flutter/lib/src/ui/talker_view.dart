@@ -100,7 +100,7 @@ class _TalkerViewState extends State<TalkerView> {
                     onSettingsTap: () => _openSettings(context, talkerTheme),
                     onToggleKey: _onToggleKey,
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 4)),
                   if (filteredElements.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
@@ -164,7 +164,7 @@ class _TalkerViewState extends State<TalkerView> {
                         );
                       }, childCount: filteredElements.length),
                     ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
                 ],
               );
             },

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/controller/talker_view_controller.dart';
 import 'package:talker_flutter/src/ui/talker_actions/talker_actions_bottom_sheet.dart';
+import 'package:talker_flutter/src/ui/widgets/base_card.dart';
 import 'package:talker_flutter/src/ui/widgets/talker_view_appbar.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -115,6 +116,33 @@ void main() {
     await tester.tap(find.text('A long log category title'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('short log card stays compact on a wide screen', (tester) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TalkerDataCard(
+              data: TalkerLog('Short message', title: 'info'),
+              color: Colors.blue,
+              expanded: false,
+              onCopyTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final cardSize = tester.getSize(find.byType(TalkerBaseCard));
+    expect(cardSize.width, lessThanOrEqualTo(680));
+    expect(cardSize.height, lessThan(100));
     expect(tester.takeException(), isNull);
   });
 

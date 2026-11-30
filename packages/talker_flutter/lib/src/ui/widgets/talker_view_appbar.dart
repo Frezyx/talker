@@ -47,14 +47,14 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
 
   double? _spaceBarHeight;
 
-  final double _defaultSpaceBarHeight = 216;
+  final double _defaultSpaceBarHeight = 194;
 
-  final double _defaultToolbarHeight = 60;
+  final double _defaultToolbarHeight = 56;
 
-  static const double _controlsSpacing = 12;
-  static const double _controlsBottomPadding = 16;
-  static const double _controlsTopPadding = 68;
-  static const double _spaceBarClearance = 16;
+  static const double _controlsSpacing = 8;
+  static const double _controlsBottomPadding = 8;
+  static const double _controlsTopPadding = 58;
+  static const double _spaceBarClearance = 12;
 
   @override
   void initState() {
@@ -158,7 +158,7 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
               children: [
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 960),
+                    constraints: const BoxConstraints(maxWidth: 680),
                     child: _SearchTextField(
                       key: _searchTextFieldKey,
                       controller: widget.controller,
@@ -169,7 +169,7 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
                 const SizedBox(height: _controlsSpacing),
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 960),
+                    constraints: const BoxConstraints(maxWidth: 680),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -198,7 +198,7 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
     final textColor = widget.talkerTheme.textColor;
     final accent = widget.talkerTheme.logColors.getByKey(key);
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 6),
       child: Semantics(
         button: true,
         selected: selected,
@@ -225,9 +225,9 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
               widget.onToggleKey(key, !selected);
             },
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minHeight: 44),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -241,23 +241,23 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
                         ),
                         child: const SizedBox.square(dimension: 8),
                       ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Text(
                       title,
                       style: TextStyle(
                         color: textColor,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Text(
                       '$count',
                       style: TextStyle(
                         color: textColor.withValues(alpha: 0.78),
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -287,7 +287,7 @@ class _SearchTextField extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: TextFormField(
-        style: TextStyle(color: talkerTheme.textColor, fontSize: 15),
+        style: TextStyle(color: talkerTheme.textColor, fontSize: 14),
         onChanged: controller.updateFilterSearchQuery,
         decoration: InputDecoration(
           filled: true,
@@ -298,18 +298,18 @@ class _SearchTextField extends StatelessWidget {
             borderSide: BorderSide(
               color: talkerTheme.textColor.withValues(alpha: 0.3),
             ),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(10),
           ),
           focusedBorder: OutlineInputBorder(
             borderSide: BorderSide(color: talkerTheme.textColor, width: 1.5),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(10),
           ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          contentPadding: const EdgeInsets.symmetric(vertical: 10),
           prefixIcon: Icon(
             Icons.search_rounded,
             color: talkerTheme.textColor,
-            size: 22,
+            size: 20,
           ),
         ),
       ),

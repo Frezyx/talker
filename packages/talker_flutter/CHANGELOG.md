@@ -1,3 +1,8 @@
+# 5.3.0
+- - [talker] Bump Flutter version to 3.50.0
+
+Thanks to [Frezyx](https://github.com/Frezyx)
+
 # 5.2.0
 - - [talker_grpc_logger] Add streaming support, events and settings to talker_grpc_logger
 - [talker_grpc_logger] Fix malformed markdown table in Configuration section

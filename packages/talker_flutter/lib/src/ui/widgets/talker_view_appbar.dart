@@ -47,11 +47,14 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
 
   double? _spaceBarHeight;
 
-  final double _defaultSpaceBarHeight = 50;
+  final double _defaultSpaceBarHeight = 216;
 
   final double _defaultToolbarHeight = 60;
 
-  static const double _padding = 8;
+  static const double _controlsSpacing = 12;
+  static const double _controlsBottomPadding = 16;
+  static const double _controlsTopPadding = 68;
+  static const double _spaceBarClearance = 16;
 
   @override
   void initState() {
@@ -77,6 +80,7 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
   void _addPostFrameCallback(Duration timestamp) => _calculateHeight();
 
   void _calculateHeight() {
+    if (!mounted) return;
     final filtersRenderBox =
         _filtersRowKey.currentContext?.findRenderObject() as RenderBox?;
     if (filtersRenderBox == null) return;
@@ -89,17 +93,19 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
       _spaceBarHeight =
           searchFieldRenderBox.size.height +
           filtersRenderBox.size.height +
-          _defaultToolbarHeight +
-          _padding;
+          _controlsTopPadding +
+          _controlsSpacing +
+          _controlsBottomPadding +
+          _spaceBarClearance;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final uniqKeys = widget.uniqKeys.whereType<String>();
     return SliverAppBar(
       backgroundColor: widget.talkerTheme.backgroundColor,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       pinned: true,
       floating: true,
@@ -109,59 +115,73 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
       leading: widget.leading,
       iconTheme: IconThemeData(color: widget.talkerTheme.textColor),
       actions: [
-        UnconstrainedBox(
-          child: _MonitorButton(
-            talker: widget.talker,
-            onPressed: widget.onMonitorTap,
-            talkerTheme: widget.talkerTheme,
+        _MonitorButton(
+          talker: widget.talker,
+          onPressed: widget.onMonitorTap,
+          talkerTheme: widget.talkerTheme,
+        ),
+        IconButton(
+          tooltip: 'Log settings',
+          onPressed: widget.onSettingsTap,
+          icon: Icon(Icons.tune_rounded, color: widget.talkerTheme.textColor),
+        ),
+        IconButton(
+          tooltip: 'More log actions',
+          onPressed: widget.onActionsTap,
+          icon: Icon(
+            Icons.more_horiz_rounded,
+            color: widget.talkerTheme.textColor,
           ),
         ),
-        UnconstrainedBox(
-          child: IconButton(
-            onPressed: widget.onSettingsTap,
-            icon: Icon(
-              Icons.settings_rounded,
-              color: widget.talkerTheme.textColor,
-            ),
-          ),
-        ),
-        UnconstrainedBox(
-          child: IconButton(
-            onPressed: widget.onActionsTap,
-            icon: Icon(Icons.menu_rounded, color: widget.talkerTheme.textColor),
-          ),
-        ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
       ],
       title: widget.title != null
           ? Text(
               widget.title!,
-              style: TextStyle(color: widget.talkerTheme.textColor),
+              style: TextStyle(
+                color: widget.talkerTheme.textColor,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
             )
           : null,
       flexibleSpace: FlexibleSpaceBar(
-        collapseMode: CollapseMode.parallax,
+        collapseMode: CollapseMode.pin,
         background: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.only(top: 60),
+            padding: const EdgeInsets.only(
+              top: _controlsTopPadding,
+              bottom: _controlsBottomPadding,
+            ),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Row(
-                    key: _filtersRowKey,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final key in uniqKeys) _buildFilterButton(theme, key),
-                    ],
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960),
+                    child: _SearchTextField(
+                      key: _searchTextFieldKey,
+                      controller: widget.controller,
+                      talkerTheme: widget.talkerTheme,
+                    ),
                   ),
                 ),
-                const SizedBox(height: _padding),
-                _SearchTextField(
-                  key: _searchTextFieldKey,
-                  controller: widget.controller,
-                  talkerTheme: widget.talkerTheme,
+                const SizedBox(height: _controlsSpacing),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        key: _filtersRowKey,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final key in uniqKeys) _buildFilterButton(key),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -171,55 +191,79 @@ class _TalkerViewAppBarState extends State<TalkerViewAppBar>
     );
   }
 
-  Widget _buildFilterButton(ThemeData theme, String key) {
+  Widget _buildFilterButton(String key) {
     final selected = _selectedKeys.contains(key);
     final count = widget.keys.where((item) => item == key).length;
     final title = widget.talker.settings.getTitleByKey(key);
+    final textColor = widget.talkerTheme.textColor;
+    final accent = widget.talkerTheme.logColors.getByKey(key);
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Semantics(
         button: true,
         selected: selected,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () {
-            setState(() {
-              if (selected) {
-                _selectedKeys.remove(key);
-              } else {
-                _selectedKeys.add(key);
-              }
-            });
-            widget.onToggleKey(key, !selected);
-          },
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              border: Border.all(color: widget.talkerTheme.textColor),
-              borderRadius: BorderRadius.circular(10),
-              color: selected
-                  ? theme.colorScheme.primaryContainer
-                  : widget.talkerTheme.cardColor,
+        label: '$title, $count logs',
+        child: Material(
+          color: selected
+              ? textColor.withValues(alpha: 0.12)
+              : widget.talkerTheme.cardColor,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: textColor.withValues(alpha: selected ? 0.7 : 0.25),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: widget.talkerTheme.textColor,
-                  ),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () {
+              setState(() {
+                if (selected) {
+                  _selectedKeys.remove(key);
+                } else {
+                  _selectedKeys.add(key);
+                }
+              });
+              widget.onToggleKey(key, !selected);
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (selected)
+                      Icon(Icons.check_rounded, size: 16, color: textColor)
+                    else
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const SizedBox.square(dimension: 8),
+                      ),
+                    const SizedBox(width: 8),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 13,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$count',
+                      style: TextStyle(
+                        color: textColor.withValues(alpha: 0.78),
+                        fontSize: 12,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: widget.talkerTheme.textColor,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -240,35 +284,32 @@ class _SearchTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: TextFormField(
-        style: theme.textTheme.bodyLarge!.copyWith(
-          color: talkerTheme.textColor,
-          fontSize: 14,
-        ),
+        style: TextStyle(color: talkerTheme.textColor, fontSize: 15),
         onChanged: controller.updateFilterSearchQuery,
         decoration: InputDecoration(
-          fillColor: talkerTheme.backgroundColor,
+          filled: true,
+          fillColor: talkerTheme.cardColor,
+          labelText: 'Search logs',
+          labelStyle: TextStyle(color: talkerTheme.textColor),
           enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: talkerTheme.textColor),
-            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(
+              color: talkerTheme.textColor.withValues(alpha: 0.3),
+            ),
+            borderRadius: BorderRadius.circular(14),
           ),
-          border: OutlineInputBorder(
-            borderSide: BorderSide(color: talkerTheme.textColor),
-            borderRadius: BorderRadius.circular(10),
+          focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: talkerTheme.textColor, width: 1.5),
+            borderRadius: BorderRadius.circular(14),
           ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 16),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
           prefixIcon: Icon(
-            Icons.search,
+            Icons.search_rounded,
             color: talkerTheme.textColor,
-            size: 20,
-          ),
-          hintText: 'Search...',
-          hintStyle: theme.textTheme.bodyLarge!.copyWith(
-            color: talkerTheme.textColor,
-            fontSize: 14,
+            size: 22,
           ),
         ),
       ),
@@ -300,6 +341,7 @@ class _MonitorButton extends StatelessWidget {
           children: [
             Center(
               child: IconButton(
+                tooltip: 'Open log monitor',
                 onPressed: onPressed,
                 icon: Icon(
                   Icons.monitor_heart_outlined,

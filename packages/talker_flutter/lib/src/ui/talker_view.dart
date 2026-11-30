@@ -72,7 +72,7 @@ class _TalkerViewState extends State<TalkerView> {
   Widget build(BuildContext context) {
     final talkerTheme = widget.theme;
     return GestureDetector(
-      onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
+      onTap: () => FocusScope.of(context).unfocus(),
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
@@ -101,21 +101,70 @@ class _TalkerViewState extends State<TalkerView> {
                     onToggleKey: _onToggleKey,
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate((context, i) {
-                      final data = _getListItem(filteredElements, i);
-                      if (widget.itemsBuilder != null) {
-                        return widget.itemsBuilder!.call(context, data);
-                      }
-                      return TalkerDataCard(
-                        data: data,
-                        backgroundColor: widget.theme.cardColor,
-                        onCopyTap: () => _copyTalkerDataItemText(data),
-                        expanded: _controller.expandedLogs,
-                        color: data.getFlutterColor(widget.theme),
-                      );
-                    }, childCount: filteredElements.length),
-                  ),
+                  if (filteredElements.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.article_outlined,
+                                size: 40,
+                                color: talkerTheme.textColor.withValues(
+                                  alpha: 0.75,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                data.isEmpty
+                                    ? 'No logs yet'
+                                    : 'No matching logs',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: talkerTheme.textColor,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (data.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Try another search or filter.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: talkerTheme.textColor.withValues(
+                                      alpha: 0.78,
+                                    ),
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate((context, i) {
+                        final data = _getListItem(filteredElements, i);
+                        if (widget.itemsBuilder != null) {
+                          return widget.itemsBuilder!.call(context, data);
+                        }
+                        return TalkerDataCard(
+                          data: data,
+                          backgroundColor: widget.theme.cardColor,
+                          textColor: widget.theme.textColor,
+                          onCopyTap: () => _copyTalkerDataItemText(data),
+                          expanded: _controller.expandedLogs,
+                          color: data.getFlutterColor(widget.theme),
+                        );
+                      }, childCount: filteredElements.length),
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 ],
               );
             },

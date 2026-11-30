@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/controller/talker_view_controller.dart';
+import 'package:talker_flutter/src/ui/talker_actions/talker_actions_bottom_sheet.dart';
 import 'package:talker_flutter/src/ui/widgets/talker_view_appbar.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -19,6 +20,10 @@ void main() {
   testWidgets('log filter buttons work inside material_ui MaterialApp', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final talker = Talker(
       filter: TalkerFilter(enabledKeys: [TalkerKey.info]),
     );
@@ -28,6 +33,12 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.5),
+          ),
+          child: child!,
+        ),
         home: Scaffold(
           body: CustomScrollView(
             slivers: [
@@ -59,5 +70,89 @@ void main() {
     await tester.tap(find.text('info'));
     await tester.pump();
     expect(selectedStates, [false, true]);
+
+    tester.view.physicalSize = const Size(812, 375);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('log card stays usable with large text on a narrow screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var copied = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.5),
+          ),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TalkerDataCard(
+              data: TalkerLog(
+                'A longer message that should remain readable when the text size grows',
+                title: 'A long log category title',
+              ),
+              color: Colors.orange,
+              expanded: false,
+              onCopyTap: () => copied = true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Copy log'));
+    expect(copied, isTrue);
+    await tester.tap(find.text('A long log category title'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('log actions show visible Material tiles without assertions', (
+    tester,
+  ) async {
+    var actionCalled = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                builder: (context) => TalkerActionsBottomSheet(
+                  talkerScreenTheme: const TalkerScreenTheme(),
+                  actions: [
+                    TalkerActionItem(
+                      title: 'Copy all logs',
+                      icon: Icons.copy_rounded,
+                      onTap: () => actionCalled = true,
+                    ),
+                  ],
+                ),
+              ),
+              child: const Text('Open actions'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open actions'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Copy all logs'));
+    await tester.pumpAndSettle();
+    expect(actionCalled, isTrue);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -17,22 +17,24 @@ class TalkerActionsBottomSheet extends StatelessWidget {
     return BaseBottomSheet(
       title: 'Talker Actions',
       talkerScreenTheme: talkerScreenTheme,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16).copyWith(bottom: 16),
-        decoration: BoxDecoration(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16)
+            .copyWith(bottom: 16),
+        child: Material(
           color: talkerScreenTheme.backgroundColor,
           borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (int i = 0; i < actions.length; i++)
-              _ActionTile(
-                talkerScreenTheme: talkerScreenTheme,
-                action: actions[i],
-                showDivider: i != actions.length - 1,
-              ),
-          ],
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (int i = 0; i < actions.length; i++)
+                _ActionTile(
+                  talkerScreenTheme: talkerScreenTheme,
+                  action: actions[i],
+                  showDivider: i != actions.length - 1,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -58,15 +60,21 @@ class _ActionTile extends StatelessWidget {
       children: [
         ListTile(
           onTap: () => _onTap(context),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          minVerticalPadding: 12,
           title: Text(
             action.title,
             style: TextStyle(
               color: talkerScreenTheme.textColor,
-              fontSize: 20,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
           ),
-          leading: Icon(action.icon, color: talkerScreenTheme.textColor),
+          leading: Icon(
+            action.icon,
+            size: 22,
+            color: talkerScreenTheme.textColor,
+          ),
         ),
         if (showDivider)
           Divider(

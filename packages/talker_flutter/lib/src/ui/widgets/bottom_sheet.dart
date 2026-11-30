@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 class BaseBottomSheet extends StatelessWidget {
@@ -21,46 +21,47 @@ class BaseBottomSheet extends StatelessWidget {
     final theme = Theme.of(context);
     return SafeArea(
       bottom: false,
-      child: Container(
-        margin: EdgeInsets.only(
-          top: mq.padding.top + mq.viewInsets.top + 50,
-        ),
-        padding: EdgeInsets.only(
-          top: 20,
-          bottom: mq.padding.bottom,
-        ),
-        decoration: BoxDecoration(
+      child: Padding(
+        padding: EdgeInsets.only(top: mq.padding.top + mq.viewInsets.top + 50),
+        child: Material(
           color: talkerScreenTheme.backgroundColor,
           borderRadius: BorderRadius.circular(16),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                            color: talkerScreenTheme.textColor, fontSize: 28),
-                      ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: EdgeInsets.only(top: 20, bottom: mq.padding.bottom),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: talkerScreenTheme.textColor,
+                              fontSize: 28,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.pop(context),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: talkerScreenTheme.textColor,
+                          ),
+                        ),
+                      ],
                     ),
-                    InkWell(
-                      onTap: () => Navigator.pop(context),
-                      child: Icon(
-                        Icons.close_rounded,
-                        color: talkerScreenTheme.textColor,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  child,
+                ],
               ),
-              child,
-            ],
+            ),
           ),
         ),
       ),

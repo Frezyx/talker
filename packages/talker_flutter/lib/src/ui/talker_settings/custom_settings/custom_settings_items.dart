@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract interface class CustomSettingsItem<T> {
   CustomSettingsItem({required this.name, required this.value});
@@ -16,8 +16,8 @@ class CustomSettingsItemBool extends CustomSettingsItem<bool> {
     required String name,
     required bool value,
     required Function(bool value) onChanged,
-  })  : _onChanged = onChanged,
-        super(name: name, value: value);
+  }) : _onChanged = onChanged, // ignore: prefer_initializing_formals
+       super(name: name, value: value);
 
   late final Function(bool value) _onChanged;
 
@@ -28,11 +28,7 @@ class CustomSettingsItemBool extends CustomSettingsItem<bool> {
   }
 
   @override
-  Widget widgetBuilder(
-    BuildContext context,
-    bool value,
-    bool isEnabled,
-  ) {
+  Widget widgetBuilder(BuildContext context, bool value, bool isEnabled) {
     return CupertinoSwitch(
       value: value,
       inactiveTrackColor: isEnabled ? Colors.red : Colors.grey,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/ui/widgets/base_card.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -12,6 +12,7 @@ class TalkerDataCard extends StatefulWidget {
     this.margin,
     required this.color,
     this.backgroundColor = defaultCardBackgroundColor,
+    this.textColor,
   }) : super(key: key);
 
   final TalkerData data;
@@ -21,6 +22,7 @@ class TalkerDataCard extends StatefulWidget {
   final EdgeInsets? margin;
   final Color color;
   final Color backgroundColor;
+  final Color? textColor;
 
   @override
   State<TalkerDataCard> createState() => _TalkerDataCardState();
@@ -36,128 +38,198 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _expanded = widget.expanded;
-  }
-
-  @override
   void didUpdateWidget(covariant TalkerDataCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _expanded = widget.expanded;
+    if (oldWidget.expanded != widget.expanded) {
+      _expanded = widget.expanded;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final foreground =
+        widget.textColor ??
+        (ThemeData.estimateBrightnessForColor(widget.backgroundColor) ==
+                Brightness.dark
+            ? Colors.white
+            : Colors.black87);
+    final secondary = foreground.withValues(alpha: 0.78);
+    final message = _message;
     final errorMessage = _errorMessage;
     final errorType = _type;
-    final message = _message;
-    final stackTrace = _stackTrace;
+    final stackTrace = widget.data.stackTrace?.toString();
+    final hasDetails =
+        errorType != null || errorMessage != null || stackTrace != null;
+    final title = widget.data.title ?? widget.data.key ?? 'Log';
+    final time = widget.data.displayTime();
+
     return Padding(
-      padding: widget.margin ?? const EdgeInsets.only(bottom: 8),
-      child: GestureDetector(
-        onTap: _onTap,
-        child: TalkerBaseCard(
-          color: widget.color,
-          backgroundColor: widget.backgroundColor,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
+      padding: widget.margin ?? const EdgeInsets.only(bottom: 6),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: TalkerBaseCard(
+            padding: EdgeInsets.zero,
+            color: widget.color.withValues(alpha: 0.55),
+            backgroundColor: widget.backgroundColor,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              clipBehavior: Clip.antiAlias,
+              child: Semantics(
+                expanded: _expanded,
+                child: InkWell(
+                  onTap: _onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${widget.data.title} | ${widget.data.displayTime()}',
-                          style: TextStyle(
-                            color: widget.color,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 3,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: widget.color,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final titleText = Text(
+                                    title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: foreground,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  );
+                                  final timeText = Text(
+                                    time,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: secondary,
+                                      fontSize: 11.5,
+                                    ),
+                                  );
+                                  if (constraints.maxWidth < 280) {
+                                    return Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [titleText, timeText],
+                                    );
+                                  }
+                                  return Row(
+                                    children: [
+                                      Expanded(child: titleText),
+                                      const SizedBox(width: 8),
+                                      timeText,
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                            if (widget.onCopyTap != null)
+                              IconButton(
+                                tooltip: 'Copy log',
+                                onPressed: widget.onCopyTap,
+                                constraints: const BoxConstraints(
+                                  minWidth: 44,
+                                  minHeight: 44,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(
+                                  Icons.copy_rounded,
+                                  color: foreground,
+                                  size: 19,
+                                ),
+                              ),
+                            Icon(
+                              _expanded
+                                  ? Icons.keyboard_arrow_up_rounded
+                                  : Icons.keyboard_arrow_down_rounded,
+                              color: secondary,
+                              size: 18,
+                            ),
+                          ],
                         ),
-                        if (message != null)
+                        if (message != null && message.isNotEmpty) ...[
+                          const SizedBox(height: 4),
                           Text(
                             message,
                             maxLines: _expanded ? null : 2,
+                            overflow: _expanded ? null : TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: widget.color,
-                              fontSize: 12,
+                              color: foreground,
+                              fontSize: 13.5,
+                              height: 1.35,
                             ),
                           ),
+                        ],
+                        if (_expanded && hasDetails) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: foreground.withValues(alpha: 0.07),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (errorType != null) ...[
+                                  Text(
+                                    errorType,
+                                    style: TextStyle(
+                                      color: secondary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                ],
+                                if (errorMessage != null)
+                                  Text(
+                                    errorMessage,
+                                    style: TextStyle(
+                                      color: foreground,
+                                      fontSize: 13,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                if (stackTrace != null) ...[
+                                  if (errorMessage != null)
+                                    const SizedBox(height: 12),
+                                  Text(
+                                    stackTrace,
+                                    style: TextStyle(
+                                      color: secondary,
+                                      fontFamily: 'monospace',
+                                      fontSize: 12,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      iconSize: 20,
-                      icon: Icon(
-                        Icons.copy,
-                        color: widget.color,
-                      ),
-                      onPressed: widget.onCopyTap,
-                    ),
-                  ),
-                ],
+                ),
               ),
-              if (_expanded)
-                Container(
-                  width: double.infinity,
-                  margin:
-                      stackTrace != null ? const EdgeInsets.only(top: 8) : null,
-                  padding: stackTrace != null
-                      ? const EdgeInsets.all(6)
-                      : EdgeInsets.zero,
-                  decoration: stackTrace != null
-                      ? BoxDecoration(
-                          color: Colors.grey[900],
-                          borderRadius: BorderRadius.circular(10),
-                        )
-                      : null,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_expanded && errorType != null)
-                        Text(
-                          errorType,
-                          style: TextStyle(
-                            color: widget.color,
-                            fontSize: 12,
-                          ),
-                        ),
-                      if (_expanded && errorMessage != null)
-                        Text(
-                          errorMessage,
-                          style: TextStyle(
-                            color: widget.color,
-                            fontSize: 12,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              if (_expanded && stackTrace != null)
-                Container(
-                  margin: const EdgeInsets.only(top: 8),
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[900],
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    stackTrace,
-                    style: TextStyle(
-                      color: widget.color,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
       ),
@@ -170,13 +242,6 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
       return;
     }
     setState(() => _expanded = !_expanded);
-  }
-
-  String? get _stackTrace {
-    if (widget.data.stackTrace == null) {
-      return null;
-    }
-    return 'StackTrace:\n${widget.data.stackTrace}';
   }
 
   String? get _message {

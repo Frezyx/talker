@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SnackbarContent extends StatelessWidget {
   const SnackbarContent({
@@ -47,7 +47,8 @@ class SnackbarContent extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: titleTextStyle ??
+                        style:
+                            titleTextStyle ??
                             const TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -56,7 +57,8 @@ class SnackbarContent extends StatelessWidget {
                       ),
                       Text(
                         message,
-                        style: messageTextStyle ??
+                        style:
+                            messageTextStyle ??
                             const TextStyle(color: Colors.white),
                       ),
                     ],
@@ -73,7 +75,7 @@ class SnackbarContent extends StatelessWidget {
                   style:
                       messageTextStyle ?? const TextStyle(color: Colors.white),
                 ),
-              )
+              ),
         ],
       ),
     );

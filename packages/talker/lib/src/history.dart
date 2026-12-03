@@ -33,8 +33,15 @@ class DefaultTalkerHistory implements TalkerHistory {
     /// Check if you are authorized to write.
     if (settings.useHistory && settings.enabled) {
       /// Check if you have reached the max number of history and delete them.
-      if (settings.maxHistoryItems <= _history.length) {
-        _history.removeAt(0);
+      // Keep room for the new item. A non-positive limit stores nothing
+      // instead of throwing a RangeError from removing on an empty list.
+      final max = settings.maxHistoryItems;
+      if (max <= 0) {
+        _history.clear();
+        return;
+      }
+      if (_history.length >= max) {
+        _history.removeRange(0, _history.length - max + 1);
       }
       _history.add(data);
     }

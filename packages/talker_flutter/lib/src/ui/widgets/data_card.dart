@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
+import 'http_log.dart';
+
 class TalkerDataCard extends StatefulWidget {
   const TalkerDataCard({
     Key? key,
@@ -33,6 +35,7 @@ class TalkerDataCard extends StatefulWidget {
 
 class _TalkerDataCardState extends State<TalkerDataCard> {
   var _expanded = false;
+  final _openSections = <int>{};
 
   @override
   void initState() {
@@ -46,6 +49,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     if (oldWidget.expanded != widget.expanded ||
         oldWidget.data != widget.data) {
       _expanded = widget.expanded;
+      _openSections.clear();
     }
   }
 
@@ -109,7 +113,8 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     Color accent,
   ) {
     final data = widget.data;
-    final message = content.message;
+    final http = HttpLog.parse(data.key, content.message);
+    final message = http?.url ?? content.message;
     final messageStyle = data.exception != null || data.error != null
         ? style.copyWith(fontWeight: FontWeight.w600)
         : style;
@@ -124,7 +129,9 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
         (widget.onCopyTap == null ? 0 : _copyWidth);
     final canExpand =
         widget.onTap == null &&
-        (hasDetails || _wraps(context, message, messageStyle, messageWidth));
+        (hasDetails ||
+            (http?.sections.isNotEmpty ?? false) ||
+            _wraps(context, message, messageStyle, messageWidth));
     final clickable = canExpand || widget.onTap != null;
     return Semantics(
       expanded: canExpand ? _expanded : null,
@@ -152,7 +159,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _metadata(secondary, accent, clickable),
+                        _metadata(secondary, accent, clickable, http, style),
                         if (message.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           _logText(
@@ -160,6 +167,9 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
                             messageStyle,
                             maxLines: _expanded ? null : 1,
                           ),
+                          if (_expanded && http != null)
+                            for (final (i, section) in http.sections.indexed)
+                              _httpField(i, section, style, secondary),
                         ],
                       ],
                     ),
@@ -188,8 +198,19 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     );
   }
 
-  Widget _metadata(Color secondary, Color accent, bool clickable) {
+  Widget _metadata(
+    Color secondary,
+    Color accent,
+    bool clickable,
+    HttpLog? http,
+    TextStyle style,
+  ) {
     final data = widget.data;
+    TextStyle badge(Color color) => style.copyWith(
+      color: Color.lerp(color, style.color, 0.4),
+      fontWeight: FontWeight.w600,
+      fontSize: 12,
+    );
     return Wrap(
       spacing: 10,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -233,7 +254,81 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
             ],
           ],
         ),
+        if (http != null) ...[
+          _logText(http.method, badge(http.methodColor)),
+          if (http.status != null)
+            _logText(http.status!, badge(http.statusColor)),
+          if (http.time != null)
+            _logText(http.time!, style.copyWith(color: secondary)),
+        ],
       ],
+    );
+  }
+
+  Widget _httpField(
+    int i,
+    (String, String) section,
+    TextStyle style,
+    Color secondary,
+  ) {
+    final (label, value) = section;
+    if (label == 'Message') return _logText(value, style);
+    final open = _openSections.contains(i);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _disclosure(
+          label,
+          open,
+          secondary,
+          () => setState(() {
+            if (open) {
+              _openSections.remove(i);
+            } else {
+              _openSections.add(i);
+            }
+          }),
+        ),
+        if (open)
+          Text.rich(HttpLog.formatted(value, style.color!), style: style),
+      ],
+    );
+  }
+
+  Widget _disclosure(
+    String label,
+    bool open,
+    Color color,
+    VoidCallback toggle,
+  ) {
+    return Semantics(
+      expanded: open,
+      button: true,
+      child: InkWell(
+        onTap: toggle,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Icon(
+                open ? Icons.expand_more : Icons.chevron_right,
+                size: 16,
+                color: color,
+              ),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

@@ -3,6 +3,32 @@ import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 void main() {
+  testWidgets('HTTP summary keeps redacted headers and JSON folded',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: TalkerDataCard(
+      data: _Response(),
+      color: Colors.green,
+    )));
+    for (final text in [
+      'GET',
+      '/items',
+      '200',
+      '124 ms',
+      'Headers',
+      'Response'
+    ]) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(find.textContaining('*****'), findsNothing);
+    await tester.tap(find.text('Headers'));
+    await tester.pump();
+    expect(find.textContaining('*****'), findsOneWidget);
+    await tester.tap(find.text('Response'));
+    await tester.pump();
+    expect(find.textContaining('\n  "ok": true'), findsOneWidget);
+  });
+
   testWidgets('an exception without a message has a title even when collapsed',
       (tester) async {
     final talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
@@ -79,6 +105,15 @@ void main() {
     expect(find.text('EmptyException'), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsNothing);
   });
+}
+
+class _Response extends TalkerLog {
+  _Response()
+      : super('/items', key: TalkerKey.httpResponse, title: 'http-response');
+  @override
+  String generateTextMessage(
+          {TimeFormat timeFormat = TimeFormat.timeAndSeconds}) =>
+      '[http-response] [GET] /items\nStatus: 200\nTime: 124 ms\nHeaders: {"Authorization":"*****"}\nData: {"ok":true}';
 }
 
 class EmptyException implements Exception {

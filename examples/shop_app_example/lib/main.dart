@@ -44,6 +44,7 @@ void _initDependencies() {
   final talkerDioLogger = TalkerDioLogger(
     talker: talker,
     settings: const TalkerDioLoggerSettings(
+      printResponseTime: true,
       printRequestHeaders: true,
       printResponseHeaders: false,
       printRequestData: true,

@@ -36,6 +36,7 @@ class TalkerDataCard extends StatefulWidget {
 class _TalkerDataCardState extends State<TalkerDataCard> {
   var _expanded = false;
   final _openSections = <int>{};
+  bool _fullStack = false;
 
   @override
   void initState() {
@@ -50,6 +51,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
         oldWidget.data != widget.data) {
       _expanded = widget.expanded;
       _openSections.clear();
+      _fullStack = false;
     }
   }
 
@@ -354,12 +356,35 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
             ),
           if (errorMessage != null) _logText(errorMessage, style),
           if (stack != null && stack != StackTrace.empty)
-            _logText(
-              stack.toString(),
-              style.copyWith(color: secondary, fontSize: 12),
-            ),
+            _stackTrace(stack, style.copyWith(fontSize: 12), secondary),
         ],
       ),
+    );
+  }
+
+  static final _frameworkFrame = RegExp(
+    r'(?:^|[\s(])(?:dart:|dart-sdk/|package:flutter(?:_test)?/)',
+  );
+
+  Widget _stackTrace(StackTrace stack, TextStyle style, Color secondary) {
+    const preview = 4;
+    final lines = stack.toString().trimRight().split('\n');
+    final muted = style.copyWith(color: secondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final line in lines.take(_fullStack ? lines.length : preview))
+          _logText(line, _frameworkFrame.hasMatch(line) ? muted : style),
+        if (lines.length > preview)
+          _disclosure(
+            _fullStack
+                ? 'Show fewer frames'
+                : 'Show ${lines.length - preview} more frames',
+            _fullStack,
+            secondary,
+            () => setState(() => _fullStack = !_fullStack),
+          ),
+      ],
     );
   }
 

@@ -3,6 +3,31 @@ import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 void main() {
+  testWidgets('a long stack can be expanded independently', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: TalkerDataCard(
+      data: TalkerError(StateError('Offline'),
+          stackTrace: StackTrace.fromString(
+            'package:shop/load.dart:42:8\ndart:async\npackage:flutter/widgets.dart\nframe 4\nframe 5\nframe 6\n',
+          )),
+      color: Colors.red,
+    )));
+    Color? frameColor(String line) =>
+        tester.widget<Text>(find.text(line)).style?.color;
+    expect(frameColor('package:shop/load.dart:42:8'),
+        isNot(frameColor('dart:async')));
+    expect(
+        frameColor('package:flutter/widgets.dart'), frameColor('dart:async'));
+    expect(find.text('frame 4'), findsOneWidget);
+    expect(find.text('frame 6'), findsNothing);
+    await tester.tap(find.text('Show 2 more frames'));
+    await tester.pump();
+    expect(find.text('frame 6'), findsOneWidget);
+    await tester.tap(find.text('Show fewer frames'));
+    await tester.pump();
+    expect(find.text('frame 6'), findsNothing);
+  });
+
   testWidgets('HTTP summary keeps redacted headers and JSON folded',
       (tester) async {
     await tester.pumpWidget(MaterialApp(

@@ -13,12 +13,42 @@ void main() {
     addTearDown(controller.dispose);
   });
 
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(WidgetTester tester, [ScrollController? scroll]) async {
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
-      body: TalkerView(talker: talker, controller: controller),
+      body: TalkerView(
+          talker: talker, controller: controller, scrollController: scroll),
     )));
     await tester.pumpAndSettle();
+  }
+
+  for (final newestFirst in [true, false]) {
+    testWidgets(
+        'live updates hold the reading position (newest first: $newestFirst)',
+        (tester) async {
+      if (!newestFirst) controller.toggleLogOrder();
+      talker.configure(settings: talker.settings.copyWith(maxHistoryItems: 50));
+      for (var i = 0; i < 50; i++) {
+        talker.info('Event $i');
+      }
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await show(tester, scroll);
+      scroll.jumpTo(900);
+      await tester.pumpAndSettle();
+      final before = tester.getTopLeft(find.text('Event 24'));
+      talker.info('Incoming');
+      talker.info('Latest');
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Event 24')), before);
+      await tester.tap(find.text('2 new logs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latest').hitTestable(), findsOneWidget);
+      expect(find.text('2 new logs'), findsNothing);
+      talker.info('Following');
+      await tester.pumpAndSettle();
+      expect(find.text('Following').hitTestable(), findsOneWidget);
+    });
   }
 
   testWidgets('search steps through literal matches and excludes types',

@@ -61,6 +61,24 @@ class TalkerView extends StatefulWidget {
 }
 
 class _TalkerViewState extends State<TalkerView> {
+  final _internalScroll = ScrollController();
+  ScrollController get _scroll => widget.scrollController ?? _internalScroll;
+  List<TalkerData> _shown = const [];
+  bool? _previousOrder;
+
+  @override
+  void didUpdateWidget(TalkerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.talker != oldWidget.talker) _shown = const [];
+  }
+
+  @override
+  void dispose() {
+    _internalScroll.dispose();
+    if (widget.controller == null) _controller.dispose();
+    super.dispose();
+  }
+
   late final _controller =
       widget.controller ??
       TalkerViewController(
@@ -101,7 +119,90 @@ class _TalkerViewState extends State<TalkerView> {
     );
   }
 
-  Widget _buildLogs(BuildContext context, List<TalkerData> data) {
+  bool get _atLatest =>
+      !_scroll.hasClients ||
+      (_controller.isLogOrderReversed
+              ? _scroll.position.extentBefore
+              : _scroll.position.extentAfter) <
+          1;
+
+  void _jumpToLatest([int retries = 2]) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients || _atLatest) return;
+      // A lazy list estimates its bottom until the last row is laid out.
+      _scroll.jumpTo(
+        _controller.isLogOrderReversed ? 0 : _scroll.position.maxScrollExtent,
+      );
+      if (retries > 0) _jumpToLatest(retries - 1);
+    });
+  }
+
+  Widget _buildLogs(BuildContext context, List<TalkerData> history) {
+    final newestFirst = _controller.isLogOrderReversed;
+    final sameOrder = _previousOrder == newestFirst;
+    _previousOrder = newestFirst;
+    // Talker mutates its bounded history in place, even when its length stays constant.
+    final changed = !identical(_shown.lastOrNull, history.lastOrNull);
+    final paused =
+        changed &&
+        sameOrder &&
+        _shown.isNotEmpty &&
+        history.isNotEmpty &&
+        !_atLatest;
+    if (!paused && (changed || _shown.length != history.length)) {
+      if (!newestFirst && sameOrder && _shown.isNotEmpty && _atLatest) {
+        _jumpToLatest();
+      }
+      _shown = List.of(history);
+    }
+    final list = _logList(_shown);
+    final pending = paused
+        ? history
+              .skip(
+                history.lastIndexWhere((e) => identical(e, _shown.last)) + 1,
+              )
+              .where(_controller.matches)
+              .length
+        : 0;
+    void resume() {
+      _controller.focusedResult = null;
+      setState(() => _shown = const []);
+      _jumpToLatest();
+    }
+
+    return Stack(
+      children: [
+        NotificationListener<ScrollEndNotification>(
+          onNotification: (event) {
+            if (paused && event.depth == 0 && _atLatest) resume();
+            return false;
+          },
+          child: list,
+        ),
+        if (pending > 0)
+          Positioned(
+            top: newestFirst ? 8 : null,
+            bottom: newestFirst
+                ? null
+                : MediaQuery.paddingOf(context).bottom + 8,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: FilledButton.icon(
+                onPressed: resume,
+                icon: Icon(
+                  newestFirst ? Icons.arrow_upward : Icons.arrow_downward,
+                  size: 16,
+                ),
+                label: Text(pending == 1 ? '1 new log' : '$pending new logs'),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _logList(List<TalkerData> data) {
     final talkerTheme = widget.theme;
     final rows = _rows(data);
     final focus = _controller.focusedResult;
@@ -121,7 +222,7 @@ class _TalkerViewState extends State<TalkerView> {
     }
 
     return CustomScrollView(
-      controller: widget.scrollController,
+      controller: _scroll,
       physics: const BouncingScrollPhysics(),
       slivers: [
         SliverFloatingHeader(
@@ -134,6 +235,7 @@ class _TalkerViewState extends State<TalkerView> {
             resultCount: rows.length,
             resultIndex: index,
             onResult: (i) {
+              _scroll.jumpTo(0);
               _controller.focusedResult = i < 0 ? null : rows[i].$1;
               _controller.update();
             },

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:talker_flutter/src/ui/widgets/base_card.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 class TalkerDataCard extends StatefulWidget {
@@ -13,6 +12,7 @@ class TalkerDataCard extends StatefulWidget {
     required this.color,
     this.backgroundColor = defaultCardBackgroundColor,
     this.textColor,
+    this.searchQuery,
   }) : super(key: key);
 
   final TalkerData data;
@@ -23,6 +23,9 @@ class TalkerDataCard extends StatefulWidget {
   final Color color;
   final Color backgroundColor;
   final Color? textColor;
+
+  /// Literal query highlighted in the message and expanded details.
+  final String? searchQuery;
 
   @override
   State<TalkerDataCard> createState() => _TalkerDataCardState();
@@ -40,193 +43,50 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   @override
   void didUpdateWidget(covariant TalkerDataCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.expanded != widget.expanded) {
+    if (oldWidget.expanded != widget.expanded ||
+        oldWidget.data != widget.data) {
       _expanded = widget.expanded;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final dark =
+        ThemeData.estimateBrightnessForColor(widget.backgroundColor) ==
+        Brightness.dark;
     final foreground =
-        widget.textColor ??
-        (ThemeData.estimateBrightnessForColor(widget.backgroundColor) ==
-                Brightness.dark
-            ? Colors.white
-            : Colors.black87);
-    final secondary = foreground.withValues(alpha: 0.78);
+        widget.textColor ?? (dark ? Colors.white : Colors.black87);
+    final secondary = foreground.withValues(alpha: 0.7);
+    final accent = Color.lerp(widget.color, foreground, dark ? 0.36 : 0.55)!;
+    final bodyStyle = TextStyle(
+      color: foreground,
+      fontSize: 12.5,
+      height: 1.3,
+      letterSpacing: 0,
+      fontFamily: 'monospace',
+    );
     final message = _message;
-    final errorMessage = _errorMessage;
-    final errorType = _type;
-    final stackTrace = widget.data.stackTrace?.toString();
-    final hasDetails =
-        errorType != null || errorMessage != null || stackTrace != null;
-    final title = widget.data.title ?? widget.data.key ?? 'Log';
-    final time = widget.data.displayTime();
-
     return Padding(
-      padding: widget.margin ?? const EdgeInsets.only(bottom: 6),
+      padding: widget.margin ?? EdgeInsets.zero,
       child: Center(
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: TalkerBaseCard(
-            padding: EdgeInsets.zero,
-            color: widget.color.withValues(alpha: 0.55),
-            backgroundColor: widget.backgroundColor,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              clipBehavior: Clip.antiAlias,
-              child: Semantics(
-                expanded: _expanded,
-                child: InkWell(
-                  onTap: _onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 3,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: widget.color,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final titleText = Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: foreground,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  );
-                                  final timeText = Text(
-                                    time,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: secondary,
-                                      fontSize: 11.5,
-                                    ),
-                                  );
-                                  if (constraints.maxWidth < 280) {
-                                    return Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [titleText, timeText],
-                                    );
-                                  }
-                                  return Row(
-                                    children: [
-                                      Expanded(child: titleText),
-                                      const SizedBox(width: 8),
-                                      timeText,
-                                    ],
-                                  );
-                                },
-                              ),
-                            ),
-                            if (widget.onCopyTap != null)
-                              IconButton(
-                                tooltip: 'Copy log',
-                                onPressed: widget.onCopyTap,
-                                constraints: const BoxConstraints(
-                                  minWidth: 44,
-                                  minHeight: 44,
-                                ),
-                                padding: EdgeInsets.zero,
-                                icon: Icon(
-                                  Icons.copy_rounded,
-                                  color: foreground,
-                                  size: 19,
-                                ),
-                              ),
-                            Icon(
-                              _expanded
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
-                              color: secondary,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                        if (message != null && message.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            message,
-                            maxLines: _expanded ? null : 2,
-                            overflow: _expanded ? null : TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: foreground,
-                              fontSize: 13.5,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                        if (_expanded && hasDetails) ...[
-                          const SizedBox(height: 8),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: foreground.withValues(alpha: 0.07),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (errorType != null) ...[
-                                  Text(
-                                    errorType,
-                                    style: TextStyle(
-                                      color: secondary,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                ],
-                                if (errorMessage != null)
-                                  Text(
-                                    errorMessage,
-                                    style: TextStyle(
-                                      color: foreground,
-                                      fontSize: 13,
-                                      height: 1.45,
-                                    ),
-                                  ),
-                                if (stackTrace != null) ...[
-                                  if (errorMessage != null)
-                                    const SizedBox(height: 12),
-                                  Text(
-                                    stackTrace,
-                                    style: TextStyle(
-                                      color: secondary,
-                                      fontFamily: 'monospace',
-                                      fontSize: 12,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+              color: widget.backgroundColor,
+              shape: Border(
+                bottom: BorderSide(color: foreground.withValues(alpha: 0.12)),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) => _entry(
+                  context,
+                  constraints.maxWidth,
+                  message,
+                  bodyStyle,
+                  secondary,
+                  accent,
                 ),
               ),
             ),
@@ -236,24 +96,255 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     );
   }
 
+  static const double _copyWidth = 44;
+  static const double _stripeWidth = 3;
+  static const _insets = EdgeInsetsDirectional.only(start: 9, end: 8);
+
+  Widget _entry(
+    BuildContext context,
+    double width,
+    String message,
+    TextStyle style,
+    Color secondary,
+    Color accent,
+  ) {
+    final data = widget.data;
+    final hasDetails =
+        data.exception != null ||
+        data.error != null ||
+        (data.stackTrace != null && data.stackTrace != StackTrace.empty);
+    final messageWidth =
+        width -
+        _insets.horizontal -
+        _stripeWidth -
+        (widget.onCopyTap == null ? 0 : _copyWidth);
+    final canExpand =
+        widget.onTap == null &&
+        (hasDetails || _wraps(context, message, style, messageWidth));
+    final clickable = canExpand || widget.onTap != null;
+    return Semantics(
+      expanded: canExpand ? _expanded : null,
+      child: InkWell(
+        onTap: clickable ? _onTap : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    padding: _insets,
+                    decoration: BoxDecoration(
+                      border: BorderDirectional(
+                        start: BorderSide(
+                          color: widget.color,
+                          width: _stripeWidth,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _metadata(secondary, accent, clickable),
+                        if (message.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          _logText(
+                            message,
+                            style,
+                            maxLines: _expanded ? null : 1,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (widget.onCopyTap != null)
+                  SizedBox.square(
+                    dimension: _copyWidth,
+                    child: IconButton(
+                      tooltip: 'Copy log',
+                      onPressed: widget.onCopyTap,
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        Icons.copy_rounded,
+                        color: secondary,
+                        size: 16,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (_expanded && hasDetails) _details(style, secondary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _metadata(Color secondary, Color accent, bool clickable) {
+    final data = widget.data;
+    return Wrap(
+      spacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          _timestamp(data.time),
+          style: TextStyle(
+            color: secondary,
+            fontSize: 11.5,
+            height: 1.25,
+            fontFamily: 'monospace',
+            letterSpacing: 0,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: _logText(
+                data.title ?? data.key ?? 'Log',
+                TextStyle(
+                  color: accent,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+              ),
+            ),
+            if (clickable) ...[
+              const SizedBox(width: 3),
+              Icon(
+                widget.onTap != null
+                    ? Icons.chevron_right_rounded
+                    : _expanded
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 15,
+                color: secondary,
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _details(TextStyle style, Color secondary) {
+    final errorType = _type;
+    final errorMessage = _errorMessage;
+    final stack = widget.data.stackTrace;
+    return Container(
+      margin: const EdgeInsetsDirectional.only(start: 12, end: 6, bottom: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: secondary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          if (errorType != null)
+            Text(
+              errorType,
+              style: style.copyWith(color: secondary, fontSize: 12),
+            ),
+          if (errorMessage != null) _logText(errorMessage, style),
+          if (stack != null && stack != StackTrace.empty)
+            _logText(
+              stack.toString(),
+              style.copyWith(color: secondary, fontSize: 12),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _logText(String text, TextStyle style, {int? maxLines}) {
+    final query = widget.searchQuery;
+    if (query == null || query.isEmpty) {
+      return Text(
+        text,
+        style: style,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+      );
+    }
+    final matches = RegExp(
+      RegExp.escape(query),
+      caseSensitive: false,
+    ).allMatches(text);
+    final spans = <TextSpan>[];
+    var start = 0;
+    for (final match in matches) {
+      spans.add(TextSpan(text: text.substring(start, match.start)));
+      spans.add(
+        TextSpan(
+          text: match[0],
+          style: const TextStyle(
+            color: Colors.black,
+            backgroundColor: Colors.amberAccent,
+          ),
+        ),
+      );
+      start = match.end;
+    }
+    spans.add(TextSpan(text: text.substring(start)));
+    return Text.rich(
+      TextSpan(children: spans),
+      style: style,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    );
+  }
+
+  bool _wraps(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    double width,
+  ) {
+    if (text.isEmpty) return false;
+    if (text.contains('\n')) return true;
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout(maxWidth: width.clamp(0, double.infinity));
+    final wraps = painter.didExceedMaxLines;
+    painter.dispose();
+    return wraps;
+  }
+
+  String _timestamp(DateTime time) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}.'
+        '${time.millisecond.toString().padLeft(3, '0')}';
+  }
+
   void _onTap() {
     if (widget.onTap != null) {
-      widget.onTap?.call();
+      widget.onTap!();
       return;
     }
     setState(() => _expanded = !_expanded);
   }
 
-  String? get _message {
-    final isHttpLog = [
-      TalkerKey.httpError,
-      TalkerKey.httpRequest,
-      TalkerKey.httpResponse,
-    ].contains(widget.data.key);
-    if (isHttpLog) {
-      return widget.data.generateTextMessage();
+  String get _message {
+    final data = widget.data;
+    if (data.key == TalkerKey.httpError ||
+        data.key == TalkerKey.httpRequest ||
+        data.key == TalkerKey.httpResponse) {
+      final text = data.generateTextMessage().trimRight();
+      final prefix = '[${data.title}] ';
+      return text.startsWith(prefix) ? text.substring(prefix.length) : text;
     }
-    return widget.data.displayMessage;
+    return data.displayMessage.trimRight();
   }
 
   String? get _errorMessage {

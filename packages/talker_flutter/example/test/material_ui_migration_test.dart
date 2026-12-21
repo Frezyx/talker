@@ -2,8 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/controller/talker_view_controller.dart';
 import 'package:talker_flutter/src/ui/talker_actions/talker_actions_bottom_sheet.dart';
-import 'package:talker_flutter/src/ui/widgets/base_card.dart';
-import 'package:talker_flutter/src/ui/widgets/talker_view_appbar.dart';
+import 'package:talker_flutter/src/ui/widgets/log_filters.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 void main() {
@@ -18,20 +17,19 @@ void main() {
     expect(talkerTheme.textColor, materialTheme.colorScheme.onSurface);
   });
 
-  testWidgets('log filter buttons work inside material_ui MaterialApp', (
-    tester,
-  ) async {
+  testWidgets('type chips combine with search and can be reset independently',
+      (tester) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final talker = Talker(
-      filter: TalkerFilter(enabledKeys: [TalkerKey.info]),
-    );
-    final controller = TalkerViewController(talker: talker);
+    final talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
+    talker.info('Loaded [cache]');
+    talker.warning('Expired [cache]');
+    talker.debug('Skipped request');
+    final controller = TalkerViewController(talker: talker)
+      ..filter = TalkerFilter(enabledKeys: [TalkerKey.info]);
     addTearDown(controller.dispose);
-    final selectedStates = <bool>[];
-
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => MediaQuery(
@@ -40,38 +38,38 @@ void main() {
           ),
           child: child!,
         ),
-        home: Scaffold(
-          body: CustomScrollView(
-            slivers: [
-              TalkerViewAppBar(
-                title: 'Logs',
-                leading: null,
-                talker: talker,
-                talkerTheme: const TalkerScreenTheme(),
-                controller: controller,
-                keys: const [TalkerKey.info],
-                uniqKeys: const [TalkerKey.info],
-                onMonitorTap: () {},
-                onSettingsTap: () {},
-                onActionsTap: () {},
-                onToggleKey: (_, selected) => selectedStates.add(selected),
-              ),
-              const SliverFillRemaining(child: SizedBox()),
-            ],
-          ),
-        ),
+        home:
+            Scaffold(body: TalkerView(talker: talker, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
+    Finder chip(String label) => find.descendant(
+          of: find.byType(LogFilters),
+          matching: find.text(label),
+        );
+    expect(find.text('Loaded [cache]'), findsOneWidget);
+    expect(find.text('Expired [cache]'), findsNothing);
+    await tester.tap(find.byTooltip('Show all filters'));
+    await tester.pumpAndSettle();
+    await tester.tap(chip('warning'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TalkerDataCard), findsNWidgets(2));
+    await tester.tap(chip('info'));
+    await tester.pumpAndSettle();
+    expect(find.text('Expired [cache]'), findsOneWidget);
+    expect(find.text('Loaded [cache]'), findsNothing);
 
-    await tester.tap(find.text('info'));
-    await tester.pump();
-    expect(selectedStates, [false]);
-
-    await tester.tap(find.text('info'));
-    await tester.pump();
-    expect(selectedStates, [false, true]);
-
+    await tester.enterText(find.byType(TextField), '[CACHE]');
+    await tester.pumpAndSettle();
+    await tester.tap(chip('All'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TalkerDataCard), findsNWidgets(2));
+    expect(controller.filter.searchQuery, '[CACHE]');
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TalkerDataCard), findsNWidgets(3));
+    await tester.tap(find.byTooltip('Collapse filters'));
+    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(812, 375);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -140,10 +138,36 @@ void main() {
       ),
     );
 
-    final cardSize = tester.getSize(find.byType(TalkerBaseCard));
+    final cardSize = tester.getSize(find
+        .descendant(
+          of: find.byType(TalkerDataCard),
+          matching: find.byType(Material),
+        )
+        .first);
     expect(cardSize.width, lessThanOrEqualTo(680));
-    expect(cardSize.height, lessThan(100));
+    expect(cardSize.height, lessThanOrEqualTo(56));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('multiline rows expand without changing adjacent entries',
+      (tester) async {
+    final talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
+    talker.info('Start sync\nBatch one');
+    talker.info('Finish sync\nBatch two');
+    await tester.pumpWidget(MaterialApp(
+      home: TalkerScreen(talker: talker, isLogsExpanded: false),
+    ));
+    await tester.pumpAndSettle();
+    final first = find.text('Finish sync\nBatch two');
+    final second = find.text('Start sync\nBatch one');
+    final collapsed = tester.getSize(first).height;
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(first).height, greaterThan(collapsed));
+    expect(tester.getSize(second).height, collapsed);
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(first).height, collapsed);
   });
 
   testWidgets('log actions show visible Material tiles without assertions', (

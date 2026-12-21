@@ -6,8 +6,8 @@ typedef LogColors = Map<String, Color>;
 /// Configuring the UI of [TalkerScreen]
 class TalkerScreenTheme {
   const TalkerScreenTheme({
-    this.backgroundColor = const Color(0xFF212121),
-    this.textColor = Colors.white,
+    this.backgroundColor = const Color(0xFF15181D),
+    this.textColor = const Color(0xFFE9EDF3),
     this.cardColor = defaultCardBackgroundColor,
     LogColors? logColors,
   }) : _customColors = logColors;
@@ -74,4 +74,4 @@ final _defaultColors = {
   TalkerKey.route: const Color(0xFFAF5FFF),
 };
 
-const defaultCardBackgroundColor = Color.fromARGB(255, 49, 49, 49);
+const defaultCardBackgroundColor = Color(0xFF1E2229);

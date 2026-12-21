@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:talker_flutter/src/controller/controller.dart';
 import 'package:talker_flutter/src/ui/talker_monitor/talker_monitor.dart';
+import 'package:talker_flutter/src/ui/widgets/log_filters.dart';
 import 'package:talker_flutter/src/ui/widgets/talker_view_appbar.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -73,116 +74,125 @@ class _TalkerViewState extends State<TalkerView> {
     final talkerTheme = widget.theme;
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return TalkerBuilder(
+      child: Column(
+        children: [
+          TalkerViewAppBar(
+            title: widget.appBarTitle,
+            leading: widget.appBarLeading,
             talker: widget.talker,
-            builder: (context, data) {
-              final filteredElements = _getFilteredLogs(data);
-              final keys = data.map((e) => e.key).toList();
-              final uniqKeys = keys.toSet().toList();
+            talkerTheme: talkerTheme,
+            onMonitorTap: () => _openTalkerMonitor(context),
+            onActionsTap: () => _openActions(context),
+            onSettingsTap: () => _openSettings(context, talkerTheme),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) =>
+                    TalkerBuilder(talker: widget.talker, builder: _buildLogs),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-              return CustomScrollView(
-                controller: widget.scrollController,
-                physics: const BouncingScrollPhysics(),
-                slivers: [
-                  TalkerViewAppBar(
-                    keys: keys,
-                    uniqKeys: uniqKeys,
-                    title: widget.appBarTitle,
-                    leading: widget.appBarLeading,
-                    talker: widget.talker,
-                    talkerTheme: talkerTheme,
-                    controller: _controller,
-                    onMonitorTap: () => _openTalkerMonitor(context),
-                    onActionsTap: () => _openActions(context),
-                    onSettingsTap: () => _openSettings(context, talkerTheme),
-                    onToggleKey: _onToggleKey,
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 4)),
-                  if (filteredElements.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.article_outlined,
-                                size: 40,
-                                color: talkerTheme.textColor.withValues(
-                                  alpha: 0.75,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                data.isEmpty
-                                    ? 'No logs yet'
-                                    : 'No matching logs',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: talkerTheme.textColor,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (data.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Try another search or filter.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: talkerTheme.textColor.withValues(
-                                      alpha: 0.78,
-                                    ),
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+  Widget _buildLogs(BuildContext context, List<TalkerData> data) {
+    final talkerTheme = widget.theme;
+    final filteredElements = _getFilteredLogs(data);
+    final counts = <String, int>{};
+    for (final item in data) {
+      final key = item.key;
+      if (key != null) counts[key] = (counts[key] ?? 0) + 1;
+    }
+    for (final key in _controller.filter.enabledKeys) {
+      counts.putIfAbsent(key, () => 0);
+    }
+
+    return CustomScrollView(
+      controller: widget.scrollController,
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverFloatingHeader(
+          child: LogFilters(
+            controller: _controller,
+            theme: talkerTheme,
+            settings: widget.talker.settings,
+            counts: counts,
+            total: data.length,
+          ),
+        ),
+        if (filteredElements.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.article_outlined,
+                      size: 40,
+                      color: talkerTheme.textColor.withValues(alpha: 0.75),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      data.isEmpty ? 'No logs yet' : 'No matching logs',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: talkerTheme.textColor,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (data.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Try another search or filter.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: talkerTheme.textColor.withValues(alpha: 0.78),
+                          fontSize: 14,
                         ),
                       ),
-                    )
-                  else
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate((context, i) {
-                        final data = _getListItem(filteredElements, i);
-                        if (widget.itemsBuilder != null) {
-                          return widget.itemsBuilder!.call(context, data);
-                        }
-                        return TalkerDataCard(
-                          data: data,
-                          backgroundColor: widget.theme.cardColor,
-                          textColor: widget.theme.textColor,
-                          onCopyTap: () => _copyTalkerDataItemText(data),
-                          expanded: _controller.expandedLogs,
-                          color: data.getFlutterColor(widget.theme),
-                        );
-                      }, childCount: filteredElements.length),
-                    ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                ],
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          SliverList(
+            delegate: SliverChildBuilderDelegate((context, i) {
+              final data = _getListItem(filteredElements, i);
+              if (widget.itemsBuilder != null) {
+                return widget.itemsBuilder!.call(context, data);
+              }
+              return TalkerDataCard(
+                data: data,
+                backgroundColor: widget.theme.cardColor,
+                textColor: widget.theme.textColor,
+                searchQuery: _controller.filter.searchQuery,
+                onCopyTap: () => _copyTalkerDataItemText(data),
+                expanded: _controller.expandedLogs,
+                color: data.getFlutterColor(widget.theme),
               );
-            },
-          );
-        },
-      ),
+            }, childCount: filteredElements.length),
+          ),
+        SliverToBoxAdapter(
+          child: SizedBox(height: 8 + MediaQuery.paddingOf(context).bottom),
+        ),
+      ],
     );
   }
 
   List<TalkerData> _getFilteredLogs(List<TalkerData> data) =>
       data.where((e) => _controller.filter.filter(e)).toList();
-
-  void _onToggleKey(String key, bool selected) {
-    final action = selected
-        ? _controller.addFilterKey
-        : _controller.removeFilterKey;
-    action(key);
-  }
 
   TalkerData _getListItem(List<TalkerData> filteredElements, int i) {
     final data =

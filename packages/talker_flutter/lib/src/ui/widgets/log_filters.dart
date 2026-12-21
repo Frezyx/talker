@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/controller/controller.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
+const _chipSpacing = 5.0;
+
 class LogFilters extends StatefulWidget {
   const LogFilters({
     super.key,
@@ -82,8 +84,10 @@ class _LogFiltersState extends State<LogFilters> {
                 _searchField(theme),
                 if (widget.counts.isNotEmpty || selected.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Wrap(spacing: 5, children: chips),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 8 - _chipSpacing / 2,
+                    ),
+                    child: Wrap(spacing: _chipSpacing, children: chips),
                   )
                 else
                   const SizedBox(height: 8),
@@ -158,7 +162,6 @@ class _TypeChip extends StatelessWidget {
   final VoidCallback onTap;
 
   static const _height = 32.0;
-  static const _verticalPadding = 6.0;
 
   // Choose the higher-contrast text color for each selected log category.
   static Color _onFill(Color fill) =>
@@ -179,7 +182,8 @@ class _TypeChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: radius,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: _verticalPadding),
+          // Keep the gap between rows tappable, half on each chip.
+          padding: const EdgeInsets.symmetric(vertical: _chipSpacing / 2),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: _height),
             child: Ink(

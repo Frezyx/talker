@@ -47,11 +47,17 @@ void main() {
           of: find.byType(LogFilters),
           matching: find.text(label),
         );
-    double chipTop(String label) => tester.getTopLeft(chip(label)).dy;
+    Rect chipBounds(String label) => tester.getRect(
+          find.ancestor(of: chip(label), matching: find.byType(Ink)),
+        );
 
     expect(find.text('Loaded [cache]'), findsOneWidget);
     expect(find.text('Expired [cache]'), findsNothing);
-    expect(chipTop('debug'), greaterThan(chipTop('All')));
+    final first = chipBounds('All');
+    final horizontalGap = chipBounds('info').left - first.right;
+    final verticalGap = chipBounds('debug').top - first.bottom;
+    expect(horizontalGap, greaterThan(0));
+    expect(verticalGap, horizontalGap);
     await tester.tap(chip('warning'));
     await tester.pumpAndSettle();
     expect(find.byType(TalkerDataCard), findsNWidgets(2));
@@ -71,7 +77,7 @@ void main() {
     expect(find.byType(TalkerDataCard), findsNWidgets(3));
     tester.view.physicalSize = const Size(812, 375);
     await tester.pumpAndSettle();
-    expect(chipTop('debug'), chipTop('All'));
+    expect(chipBounds('debug').top, chipBounds('All').top);
     expect(tester.takeException(), isNull);
   });
 

@@ -15,6 +15,7 @@ class TalkerDataCard extends StatefulWidget {
     this.backgroundColor = defaultCardBackgroundColor,
     this.textColor,
     this.searchQuery,
+    this.repeatCount = 1,
   }) : super(key: key);
 
   final TalkerData data;
@@ -28,6 +29,7 @@ class TalkerDataCard extends StatefulWidget {
 
   /// Literal query highlighted in the message and expanded details.
   final String? searchQuery;
+  final int repeatCount;
 
   @override
   State<TalkerDataCard> createState() => _TalkerDataCardState();
@@ -256,6 +258,8 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
             ],
           ],
         ),
+        if (widget.repeatCount > 1)
+          Text('×${widget.repeatCount}', style: badge(accent)),
         if (http != null) ...[
           _logText(http.method, badge(http.methodColor)),
           if (http.status != null)

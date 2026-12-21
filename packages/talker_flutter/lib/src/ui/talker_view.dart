@@ -103,7 +103,7 @@ class _TalkerViewState extends State<TalkerView> {
 
   Widget _buildLogs(BuildContext context, List<TalkerData> data) {
     final talkerTheme = widget.theme;
-    final filteredElements = _getFilteredLogs(data);
+    final rows = _rows(data);
     final counts = <String, int>{};
     for (final item in data) {
       final key = item.key;
@@ -126,7 +126,7 @@ class _TalkerViewState extends State<TalkerView> {
             total: data.length,
           ),
         ),
-        if (filteredElements.isEmpty)
+        if (rows.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
             child: Center(
@@ -169,12 +169,13 @@ class _TalkerViewState extends State<TalkerView> {
         else
           SliverList(
             delegate: SliverChildBuilderDelegate((context, i) {
-              final data = _getListItem(filteredElements, i);
+              final (data, count) = rows[i];
               if (widget.itemsBuilder != null) {
                 return widget.itemsBuilder!.call(context, data);
               }
               return TalkerDataCard(
                 data: data,
+                repeatCount: count,
                 backgroundColor: widget.theme.cardColor,
                 textColor: widget.theme.textColor,
                 searchQuery: _controller.filter.searchQuery,
@@ -182,7 +183,7 @@ class _TalkerViewState extends State<TalkerView> {
                 expanded: _controller.expandedLogs,
                 color: data.getFlutterColor(widget.theme),
               );
-            }, childCount: filteredElements.length),
+            }, childCount: rows.length),
           ),
         SliverToBoxAdapter(
           child: SizedBox(height: 8 + MediaQuery.paddingOf(context).bottom),
@@ -194,13 +195,41 @@ class _TalkerViewState extends State<TalkerView> {
   List<TalkerData> _getFilteredLogs(List<TalkerData> data) =>
       data.where((e) => _controller.filter.filter(e)).toList();
 
-  TalkerData _getListItem(List<TalkerData> filteredElements, int i) {
-    final data =
-        filteredElements[_controller.isLogOrderReversed
-            ? filteredElements.length - 1 - i
-            : i];
-    return data;
+  List<(TalkerData, int)> _rows(List<TalkerData> history) {
+    final rows = <(TalkerData, int)>[];
+    final ordered = _controller.isLogOrderReversed ? history.reversed : history;
+    TalkerData? previous;
+    for (final item in ordered) {
+      if (!_controller.filter.filter(item)) {
+        previous = null;
+        continue;
+      }
+      if (widget.itemsBuilder == null &&
+          previous != null &&
+          _sameLog(previous, item)) {
+        final (first, count) = rows.last;
+        rows.last = (first, count + 1);
+      } else {
+        rows.add((item, 1));
+      }
+      previous = item;
+    }
+    return rows;
   }
+
+  // The same URL can represent requests with entirely different payloads.
+  bool _sameLog(TalkerData a, TalkerData b) =>
+      a.key != TalkerKey.httpRequest &&
+      a.key != TalkerKey.httpResponse &&
+      a.key != TalkerKey.httpError &&
+      a.runtimeType == b.runtimeType &&
+      a.key == b.key &&
+      a.title == b.title &&
+      a.logLevel == b.logLevel &&
+      a.message == b.message &&
+      a.exception == b.exception &&
+      a.error == b.error &&
+      a.stackTrace == b.stackTrace;
 
   void _openSettings(BuildContext context, TalkerScreenTheme theme) {
     final talker = ValueNotifier(widget.talker);

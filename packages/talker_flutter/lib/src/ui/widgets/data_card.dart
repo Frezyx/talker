@@ -15,6 +15,7 @@ class TalkerDataCard extends StatefulWidget {
     this.backgroundColor = defaultCardBackgroundColor,
     this.textColor,
     this.searchQuery,
+    this.matchCase = false,
     this.repeatCount = 1,
   }) : super(key: key);
 
@@ -29,6 +30,7 @@ class TalkerDataCard extends StatefulWidget {
 
   /// Literal query highlighted in the message and expanded details.
   final String? searchQuery;
+  final bool matchCase;
   final int repeatCount;
 
   @override
@@ -40,6 +42,12 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   final _openSections = <int>{};
   bool _fullStack = false;
 
+  RegExp? get _query {
+    final query = widget.searchQuery;
+    if (query == null || query.isEmpty) return null;
+    return RegExp(RegExp.escape(query), caseSensitive: widget.matchCase);
+  }
+
   @override
   void initState() {
     _expanded = widget.expanded;
@@ -50,7 +58,9 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   void didUpdateWidget(covariant TalkerDataCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.expanded != widget.expanded ||
-        oldWidget.data != widget.data) {
+        oldWidget.data != widget.data ||
+        oldWidget.searchQuery != widget.searchQuery ||
+        oldWidget.matchCase != widget.matchCase) {
       _expanded = widget.expanded;
       _openSections.clear();
       _fullStack = false;
@@ -279,7 +289,8 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   ) {
     final (label, value) = section;
     if (label == 'Message') return _logText(value, style);
-    final open = _openSections.contains(i);
+    final match = _query?.hasMatch(value) ?? false;
+    final open = _openSections.contains(i) != match;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -288,15 +299,13 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
           open,
           secondary,
           () => setState(() {
-            if (open) {
-              _openSections.remove(i);
-            } else {
-              _openSections.add(i);
-            }
+            if (!_openSections.remove(i)) _openSections.add(i);
           }),
         ),
         if (open)
-          Text.rich(HttpLog.formatted(value, style.color!), style: style),
+          match
+              ? _logText(value, style)
+              : Text.rich(HttpLog.formatted(value, style.color!), style: style),
       ],
     );
   }
@@ -373,18 +382,19 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   Widget _stackTrace(StackTrace stack, TextStyle style, Color secondary) {
     const preview = 4;
     final lines = stack.toString().trimRight().split('\n');
+    final full = _fullStack != (_query?.hasMatch(stack.toString()) ?? false);
     final muted = style.copyWith(color: secondary);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final line in lines.take(_fullStack ? lines.length : preview))
+        for (final line in lines.take(full ? lines.length : preview))
           _logText(line, _frameworkFrame.hasMatch(line) ? muted : style),
         if (lines.length > preview)
           _disclosure(
-            _fullStack
+            full
                 ? 'Show fewer frames'
                 : 'Show ${lines.length - preview} more frames',
-            _fullStack,
+            full,
             secondary,
             () => setState(() => _fullStack = !_fullStack),
           ),
@@ -393,8 +403,8 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   }
 
   Widget _logText(String text, TextStyle style, {int? maxLines}) {
-    final query = widget.searchQuery;
-    if (query == null || query.isEmpty) {
+    final query = _query;
+    if (query == null) {
       return Text(
         text,
         style: style,
@@ -402,10 +412,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
         overflow: maxLines == null ? null : TextOverflow.ellipsis,
       );
     }
-    final matches = RegExp(
-      RegExp.escape(query),
-      caseSensitive: false,
-    ).allMatches(text);
+    final matches = query.allMatches(text);
     final spans = <TextSpan>[];
     var start = 0;
     for (final match in matches) {

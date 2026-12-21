@@ -104,12 +104,19 @@ class _TalkerViewState extends State<TalkerView> {
   Widget _buildLogs(BuildContext context, List<TalkerData> data) {
     final talkerTheme = widget.theme;
     final rows = _rows(data);
+    final focus = _controller.focusedResult;
+    final index = focus == null
+        ? -1
+        : rows.indexWhere((row) => identical(row.$1, focus));
     final counts = <String, int>{};
     for (final item in data) {
       final key = item.key;
       if (key != null) counts[key] = (counts[key] ?? 0) + 1;
     }
-    for (final key in _controller.filter.enabledKeys) {
+    for (final key in [
+      ..._controller.filter.enabledKeys,
+      ..._controller.filter.disabledKeys,
+    ]) {
       counts.putIfAbsent(key, () => 0);
     }
 
@@ -124,6 +131,12 @@ class _TalkerViewState extends State<TalkerView> {
             settings: widget.talker.settings,
             counts: counts,
             total: data.length,
+            resultCount: rows.length,
+            resultIndex: index,
+            onResult: (i) {
+              _controller.focusedResult = i < 0 ? null : rows[i].$1;
+              _controller.update();
+            },
           ),
         ),
         if (rows.isEmpty)
@@ -169,7 +182,7 @@ class _TalkerViewState extends State<TalkerView> {
         else
           SliverList(
             delegate: SliverChildBuilderDelegate((context, i) {
-              final (data, count) = rows[i];
+              final (data, count) = rows[index < 0 ? i : index];
               if (widget.itemsBuilder != null) {
                 return widget.itemsBuilder!.call(context, data);
               }
@@ -180,10 +193,11 @@ class _TalkerViewState extends State<TalkerView> {
                 textColor: widget.theme.textColor,
                 searchQuery: _controller.filter.searchQuery,
                 onCopyTap: () => _copyTalkerDataItemText(data),
-                expanded: _controller.expandedLogs,
+                matchCase: _controller.matchCase,
+                expanded: index >= 0 || _controller.expandedLogs,
                 color: data.getFlutterColor(widget.theme),
               );
-            }, childCount: rows.length),
+            }, childCount: index < 0 ? rows.length : 1),
           ),
         SliverToBoxAdapter(
           child: SizedBox(height: 8 + MediaQuery.paddingOf(context).bottom),
@@ -193,14 +207,14 @@ class _TalkerViewState extends State<TalkerView> {
   }
 
   List<TalkerData> _getFilteredLogs(List<TalkerData> data) =>
-      data.where((e) => _controller.filter.filter(e)).toList();
+      data.where(_controller.matches).toList();
 
   List<(TalkerData, int)> _rows(List<TalkerData> history) {
     final rows = <(TalkerData, int)>[];
     final ordered = _controller.isLogOrderReversed ? history.reversed : history;
     TalkerData? previous;
     for (final item in ordered) {
-      if (!_controller.filter.filter(item)) {
+      if (!_controller.matches(item)) {
         previous = null;
         continue;
       }

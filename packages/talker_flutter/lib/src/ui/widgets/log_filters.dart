@@ -12,6 +12,9 @@ class LogFilters extends StatefulWidget {
     required this.settings,
     required this.counts,
     required this.total,
+    required this.resultIndex,
+    required this.resultCount,
+    required this.onResult,
   });
 
   final TalkerViewController controller;
@@ -19,6 +22,9 @@ class LogFilters extends StatefulWidget {
   final TalkerSettings settings;
   final Map<String, int> counts;
   final int total;
+  final int resultIndex;
+  final int resultCount;
+  final ValueChanged<int> onResult;
 
   @override
   State<LogFilters> createState() => _LogFiltersState();
@@ -47,15 +53,18 @@ class _LogFiltersState extends State<LogFilters> {
     final theme = widget.theme;
     final controller = widget.controller;
     final selected = controller.filter.enabledKeys;
+    final excluded = controller.filter.disabledKeys;
     final colors = theme.logColors;
     final chips = [
       _TypeChip(
         label: 'All',
         count: widget.total,
         foreground: theme.textColor,
-        selected: selected.isEmpty,
-        onTap: () =>
-            controller.filter = controller.filter.copyWith(enabledKeys: []),
+        selected: selected.isEmpty && excluded.isEmpty,
+        onTap: () => controller.filter = controller.filter.copyWith(
+          enabledKeys: [],
+          disabledKeys: [],
+        ),
       ),
       for (final entry in widget.counts.entries)
         _TypeChip(
@@ -64,7 +73,11 @@ class _LogFiltersState extends State<LogFilters> {
           foreground: theme.textColor,
           accent: colors.getByKey(entry.key),
           selected: selected.contains(entry.key),
-          onTap: () => selected.contains(entry.key)
+          excluded: excluded.contains(entry.key),
+          onLongPress: () => controller.toggleExcludedKey(entry.key),
+          onTap: () => excluded.contains(entry.key)
+              ? controller.toggleExcludedKey(entry.key)
+              : selected.contains(entry.key)
               ? controller.removeFilterKey(entry.key)
               : controller.addFilterKey(entry.key),
         ),
@@ -82,6 +95,7 @@ class _LogFiltersState extends State<LogFilters> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _searchField(theme),
+                if (_search.text.isNotEmpty) _searchActions(theme),
                 if (widget.counts.isNotEmpty || selected.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -96,6 +110,51 @@ class _LogFiltersState extends State<LogFilters> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _searchActions(TalkerScreenTheme theme) {
+    final count = widget.resultCount;
+    final i = widget.resultIndex;
+    final summary = count == 1 ? '1 result' : '$count results';
+    final color = theme.textColor;
+    final controller = widget.controller;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        IconButton(
+          tooltip: 'Match case',
+          isSelected: controller.matchCase,
+          style: IconButton.styleFrom(
+            backgroundColor: controller.matchCase
+                ? color.withValues(alpha: 0.2)
+                : null,
+          ),
+          onPressed: controller.toggleMatchCase,
+          icon: Icon(Icons.text_fields, color: color, size: 19),
+        ),
+        TextButton(
+          onPressed: i < 0 ? null : () => widget.onResult(-1),
+          child: Text(
+            i < 0 ? summary : '${i + 1} / $count · Show all',
+            style: TextStyle(color: color),
+          ),
+        ),
+        for (final next in [false, true])
+          IconButton(
+            tooltip: next ? 'Next result' : 'Previous result',
+            onPressed: count == 0
+                ? null
+                : () => widget.onResult(
+                    (next ? i + 1 : (i < 0 ? 0 : i) - 1) % count,
+                  ),
+            icon: Icon(
+              next ? Icons.arrow_downward : Icons.arrow_upward,
+              size: 17,
+            ),
+            color: color,
+          ),
+      ],
     );
   }
 
@@ -152,6 +211,8 @@ class _TypeChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.accent,
+    this.onLongPress,
+    this.excluded = false,
   });
 
   final String label;
@@ -160,6 +221,8 @@ class _TypeChip extends StatelessWidget {
   final Color? accent;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final bool excluded;
 
   static const _height = 32.0;
 
@@ -180,6 +243,7 @@ class _TypeChip extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: radius,
         child: Padding(
           // Keep the gap between rows tappable, half on each chip.
@@ -202,9 +266,9 @@ class _TypeChip extends StatelessWidget {
                     if (accent != null) ...[
                       SizedBox.square(
                         dimension: 14,
-                        child: selected
+                        child: selected || excluded
                             ? Icon(
-                                Icons.check_rounded,
+                                excluded ? Icons.block : Icons.check_rounded,
                                 color: labelColor,
                                 size: 14,
                               )
@@ -226,6 +290,9 @@ class _TypeChip extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.2,
+                          decoration: excluded
+                              ? TextDecoration.lineThrough
+                              : null,
                           fontWeight: FontWeight.w500,
                           color: labelColor,
                         ),

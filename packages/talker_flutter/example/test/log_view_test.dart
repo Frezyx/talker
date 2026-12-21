@@ -21,6 +21,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('search steps through literal matches and excludes types',
+      (tester) async {
+    talker.info('Item [a]');
+    talker.warning('Item [A]');
+    await show(tester);
+    await tester.enterText(find.byType(TextField), '[a]');
+    await tester.pumpAndSettle();
+    expect(find.byType(TalkerDataCard), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Next result'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2 · Show all'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous result'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2 / 2 · Show all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Match case'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TalkerDataCard), findsOneWidget);
+    await tester.longPress(find.text('info').first);
+    await tester.pumpAndSettle();
+    expect(find.text('No matching logs'), findsOneWidget);
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TalkerDataCard), findsOneWidget);
+  });
+
   testWidgets('only adjacent equal logs are grouped, even when filtering',
       (tester) async {
     talker.debug('Polling');

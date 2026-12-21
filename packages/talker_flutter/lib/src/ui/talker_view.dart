@@ -291,6 +291,7 @@ class _TalkerViewState extends State<TalkerView> {
               return TalkerDataCard(
                 data: data,
                 repeatCount: count,
+                density: _controller.density,
                 backgroundColor: widget.theme.cardColor,
                 textColor: widget.theme.textColor,
                 searchQuery: _controller.filter.searchQuery,
@@ -356,6 +357,7 @@ class _TalkerViewState extends State<TalkerView> {
       isScrollControlled: true,
       builder: (context) {
         return TalkerSettingsBottomSheet(
+          controller: _controller,
           talkerScreenTheme: theme,
           talker: talker,
           customSettings: widget.customSettings,

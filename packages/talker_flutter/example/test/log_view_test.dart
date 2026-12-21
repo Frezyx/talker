@@ -51,6 +51,32 @@ void main() {
     });
   }
 
+  testWidgets('density changes from single line to full stack via settings',
+      (tester) async {
+    talker.handle(Exception('Offline'),
+        StackTrace.fromString('one\ntwo\nthree\nfour\nfive'));
+    await show(tester);
+    expect(find.text('five'), findsNothing);
+    Future<void> density(String label) async {
+      await tester.tap(find.byTooltip('Log settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+    }
+
+    await density('Compact');
+    expect(tester.getSize(find.byType(TalkerDataCard)).height, lessThan(40));
+    await tester.tap(find.textContaining('Offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('one'), findsOneWidget);
+    await density('Detailed');
+    expect(find.text('five'), findsOneWidget);
+    await density('Comfortable');
+    expect(find.text('five'), findsNothing);
+  });
+
   testWidgets('search steps through literal matches and excludes types',
       (tester) async {
     talker.info('Item [a]');

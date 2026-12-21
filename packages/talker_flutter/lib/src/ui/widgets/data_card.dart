@@ -3,6 +3,15 @@ import 'package:talker_flutter/talker_flutter.dart';
 
 import 'http_log.dart';
 
+enum TalkerLogDensity {
+  compact('Compact'),
+  comfortable('Comfortable'),
+  detailed('Detailed');
+
+  const TalkerLogDensity(this.label);
+  final String label;
+}
+
 class TalkerDataCard extends StatefulWidget {
   const TalkerDataCard({
     Key? key,
@@ -17,6 +26,7 @@ class TalkerDataCard extends StatefulWidget {
     this.searchQuery,
     this.matchCase = false,
     this.repeatCount = 1,
+    this.density = TalkerLogDensity.comfortable,
   }) : super(key: key);
 
   final TalkerData data;
@@ -32,6 +42,7 @@ class TalkerDataCard extends StatefulWidget {
   final String? searchQuery;
   final bool matchCase;
   final int repeatCount;
+  final TalkerLogDensity density;
 
   @override
   State<TalkerDataCard> createState() => _TalkerDataCardState();
@@ -41,6 +52,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   var _expanded = false;
   final _openSections = <int>{};
   bool _fullStack = false;
+  bool get _detailed => widget.density == TalkerLogDensity.detailed;
 
   RegExp? get _query {
     final query = widget.searchQuery;
@@ -59,6 +71,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.expanded != widget.expanded ||
         oldWidget.data != widget.data ||
+        oldWidget.density != widget.density ||
         oldWidget.searchQuery != widget.searchQuery ||
         oldWidget.matchCase != widget.matchCase) {
       _expanded = widget.expanded;
@@ -129,6 +142,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     final data = widget.data;
     final http = HttpLog.parse(data.key, content.message);
     final message = http?.url ?? content.message;
+    final compact = widget.density == TalkerLogDensity.compact && !_expanded;
     final messageStyle = data.exception != null || data.error != null
         ? style.copyWith(fontWeight: FontWeight.w600)
         : style;
@@ -143,7 +157,8 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
         (widget.onCopyTap == null ? 0 : _copyWidth);
     final canExpand =
         widget.onTap == null &&
-        (hasDetails ||
+        (widget.density == TalkerLogDensity.compact ||
+            hasDetails ||
             (http?.sections.isNotEmpty ?? false) ||
             _wraps(context, message, messageStyle, messageWidth));
     final clickable = canExpand || widget.onTap != null;
@@ -156,7 +171,9 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: compact
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Container(
@@ -173,8 +190,32 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _metadata(secondary, accent, clickable, http, style),
-                        if (message.isNotEmpty) ...[
+                        if (compact)
+                          _logText(
+                            message,
+                            style,
+                            maxLines: 1,
+                            prefix: [
+                              TextSpan(
+                                text: '${_timestamp(data.time)}  ',
+                                style: TextStyle(color: secondary),
+                              ),
+                              TextSpan(
+                                text: '${data.title ?? data.key ?? 'Log'}  ',
+                                style: TextStyle(color: accent),
+                              ),
+                              if (widget.repeatCount > 1)
+                                TextSpan(text: '×${widget.repeatCount}  '),
+                              if (http != null)
+                                TextSpan(
+                                  text:
+                                      '${[http.method, ?http.status, ?http.time].join(' ')}  ',
+                                ),
+                            ],
+                          )
+                        else
+                          _metadata(secondary, accent, clickable, http, style),
+                        if (!compact && message.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           _logText(
                             message,
@@ -191,7 +232,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
                 ),
                 if (widget.onCopyTap != null)
                   SizedBox.square(
-                    dimension: _copyWidth,
+                    dimension: compact ? 32 : _copyWidth,
                     child: IconButton(
                       tooltip: 'Copy log',
                       onPressed: widget.onCopyTap,
@@ -290,7 +331,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     final (label, value) = section;
     if (label == 'Message') return _logText(value, style);
     final match = _query?.hasMatch(value) ?? false;
-    final open = _openSections.contains(i) != match;
+    final open = _openSections.contains(i) != (_detailed || match);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -382,7 +423,9 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   Widget _stackTrace(StackTrace stack, TextStyle style, Color secondary) {
     const preview = 4;
     final lines = stack.toString().trimRight().split('\n');
-    final full = _fullStack != (_query?.hasMatch(stack.toString()) ?? false);
+    final full =
+        _fullStack !=
+        (_detailed || (_query?.hasMatch(stack.toString()) ?? false));
     final muted = style.copyWith(color: secondary);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,9 +445,14 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     );
   }
 
-  Widget _logText(String text, TextStyle style, {int? maxLines}) {
+  Widget _logText(
+    String text,
+    TextStyle style, {
+    int? maxLines,
+    List<TextSpan> prefix = const [],
+  }) {
     final query = _query;
-    if (query == null) {
+    if (query == null && prefix.isEmpty) {
       return Text(
         text,
         style: style,
@@ -412,8 +460,8 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
         overflow: maxLines == null ? null : TextOverflow.ellipsis,
       );
     }
-    final matches = query.allMatches(text);
-    final spans = <TextSpan>[];
+    final matches = query?.allMatches(text) ?? const <RegExpMatch>[];
+    final spans = <TextSpan>[...prefix];
     var start = 0;
     for (final match in matches) {
       spans.add(TextSpan(text: text.substring(start, match.start)));

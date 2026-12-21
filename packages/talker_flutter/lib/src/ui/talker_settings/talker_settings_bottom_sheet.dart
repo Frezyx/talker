@@ -1,6 +1,7 @@
 // ignore_for_file: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
 
 import 'package:material_ui/material_ui.dart';
+import 'package:talker_flutter/src/controller/controller.dart';
 import 'package:talker_flutter/src/ui/talker_settings/widgets/talker_setting_card.dart';
 import 'package:talker_flutter/src/ui/widgets/bottom_sheet.dart';
 import 'package:talker_flutter/talker_flutter.dart';
@@ -11,6 +12,7 @@ class TalkerSettingsBottomSheet extends StatefulWidget {
     required this.talkerScreenTheme,
     required this.talker,
     required this.customSettings,
+    this.controller,
   }) : super(key: key);
 
   /// Theme for customize [TalkerScreen]
@@ -21,6 +23,7 @@ class TalkerSettingsBottomSheet extends StatefulWidget {
 
   /// Custom settings
   final List<CustomSettingsGroup> customSettings;
+  final TalkerViewController? controller;
 
   @override
   State<TalkerSettingsBottomSheet> createState() =>
@@ -40,7 +43,32 @@ class _TalkerSettingsBottomSheetState extends State<TalkerSettingsBottomSheet> {
   Widget build(BuildContext context) {
     final talker = widget.talker.value;
     final theme = Theme.of(context);
+    final colors = widget.talkerScreenTheme;
+    final controller = widget.controller;
     final settings = <Widget>[
+      if (controller != null)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 6,
+            children: [
+              for (final mode in TalkerLogDensity.values)
+                ChoiceChip(
+                  label: Text(mode.label),
+                  selected: mode == controller.density,
+                  showCheckmark: false,
+                  backgroundColor: colors.cardColor,
+                  selectedColor: colors.textColor,
+                  labelStyle: TextStyle(
+                    color: mode == controller.density
+                        ? colors.backgroundColor
+                        : colors.textColor,
+                  ),
+                  onSelected: (_) => setState(() => controller.density = mode),
+                ),
+            ],
+          ),
+        ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Text(

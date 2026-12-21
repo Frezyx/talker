@@ -32,6 +32,14 @@ class TalkerViewController extends ChangeNotifier {
           (filter.searchQuery ?? '').isEmpty ||
           item.generateTextMessage().contains(filter.searchQuery!));
 
+  TalkerLogDensity _density = TalkerLogDensity.comfortable;
+  TalkerLogDensity get density => _density;
+  set density(TalkerLogDensity value) {
+    _density = value;
+    _expandedLogs = value != TalkerLogDensity.compact;
+    notifyListeners();
+  }
+
   bool _expandedLogs;
   bool _isLogOrderReversed;
 

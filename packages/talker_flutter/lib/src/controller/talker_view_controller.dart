@@ -42,6 +42,12 @@ class TalkerViewController extends ChangeNotifier {
 
   bool _expandedLogs;
   bool _isLogOrderReversed;
+  bool _showIntervals = false;
+  bool get showIntervals => _showIntervals;
+  set showIntervals(bool value) {
+    _showIntervals = value;
+    notifyListeners();
+  }
 
   /// Filter for selecting specific logs and errors
   TalkerFilter get filter => _uiFilter;

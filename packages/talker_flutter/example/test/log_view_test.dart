@@ -77,6 +77,25 @@ void main() {
     expect(find.text('five'), findsNothing);
   });
 
+  testWidgets('intervals follow filtered rows in either order', (tester) async {
+    for (final ms in [0, 80, 124]) {
+      talker.logCustom(TalkerLog('Step $ms',
+          time: DateTime(2026, 1, 1, 0, 0, 0, ms),
+          key: ms == 80 ? TalkerKey.debug : TalkerKey.info));
+    }
+    await show(tester);
+    expect(find.textContaining(' ms'), findsNothing);
+    controller.showIntervals = true;
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+44 ms'), findsOneWidget);
+    controller.addFilterKey(TalkerKey.info);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+124 ms'), findsOneWidget);
+    controller.toggleLogOrder();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+124 ms'), findsOneWidget);
+  });
+
   testWidgets('search steps through literal matches and excludes types',
       (tester) async {
     talker.info('Item [a]');

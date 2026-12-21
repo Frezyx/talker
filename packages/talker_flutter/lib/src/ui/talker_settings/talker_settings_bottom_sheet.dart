@@ -46,7 +46,7 @@ class _TalkerSettingsBottomSheetState extends State<TalkerSettingsBottomSheet> {
     final colors = widget.talkerScreenTheme;
     final controller = widget.controller;
     final settings = <Widget>[
-      if (controller != null)
+      if (controller != null) ...[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(
@@ -69,6 +69,14 @@ class _TalkerSettingsBottomSheetState extends State<TalkerSettingsBottomSheet> {
             ],
           ),
         ),
+        TalkerSettingsCard(
+          talkerScreenTheme: colors,
+          title: 'Show time intervals',
+          enabled: controller.showIntervals,
+          onChanged: (value) =>
+              setState(() => controller.showIntervals = value),
+        ),
+      ],
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Text(

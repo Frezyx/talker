@@ -284,12 +284,20 @@ class _TalkerViewState extends State<TalkerView> {
         else
           SliverList(
             delegate: SliverChildBuilderDelegate((context, i) {
-              final (data, count) = rows[index < 0 ? i : index];
+              final row = index < 0 ? i : index;
+              final (data, count) = rows[row];
               if (widget.itemsBuilder != null) {
                 return widget.itemsBuilder!.call(context, data);
               }
+              final older = row + (_controller.isLogOrderReversed ? 1 : -1);
               return TalkerDataCard(
                 data: data,
+                interval:
+                    _controller.showIntervals &&
+                        older >= 0 &&
+                        older < rows.length
+                    ? data.time.difference(rows[older].$1.time)
+                    : null,
                 repeatCount: count,
                 density: _controller.density,
                 backgroundColor: widget.theme.cardColor,

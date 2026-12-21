@@ -27,6 +27,7 @@ class TalkerDataCard extends StatefulWidget {
     this.matchCase = false,
     this.repeatCount = 1,
     this.density = TalkerLogDensity.comfortable,
+    this.interval,
   }) : super(key: key);
 
   final TalkerData data;
@@ -43,6 +44,7 @@ class TalkerDataCard extends StatefulWidget {
   final bool matchCase;
   final int repeatCount;
   final TalkerLogDensity density;
+  final Duration? interval;
 
   @override
   State<TalkerDataCard> createState() => _TalkerDataCardState();
@@ -506,8 +508,11 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
 
   String _timestamp(DateTime time) {
     String two(int value) => value.toString().padLeft(2, '0');
-    return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}.'
+    final stamp =
+        '${two(time.hour)}:${two(time.minute)}:${two(time.second)}.'
         '${time.millisecond.toString().padLeft(3, '0')}';
+    final ms = widget.interval?.inMilliseconds;
+    return ms == null ? stamp : '$stamp  ${ms < 0 ? '' : '+'}$ms ms';
   }
 
   void _onTap() {

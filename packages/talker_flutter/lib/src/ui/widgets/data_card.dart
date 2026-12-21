@@ -65,7 +65,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
       letterSpacing: 0,
       fontFamily: 'monospace',
     );
-    final message = _message;
+    final content = _content;
     return Padding(
       padding: widget.margin ?? EdgeInsets.zero,
       child: Center(
@@ -83,7 +83,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
                 builder: (context, constraints) => _entry(
                   context,
                   constraints.maxWidth,
-                  message,
+                  content,
                   bodyStyle,
                   secondary,
                   accent,
@@ -103,15 +103,19 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
   Widget _entry(
     BuildContext context,
     double width,
-    String message,
+    _LogContent content,
     TextStyle style,
     Color secondary,
     Color accent,
   ) {
     final data = widget.data;
+    final message = content.message;
+    final messageStyle = data.exception != null || data.error != null
+        ? style.copyWith(fontWeight: FontWeight.w600)
+        : style;
     final hasDetails =
-        data.exception != null ||
-        data.error != null ||
+        content.errorType != null ||
+        content.errorMessage != null ||
         (data.stackTrace != null && data.stackTrace != StackTrace.empty);
     final messageWidth =
         width -
@@ -120,7 +124,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
         (widget.onCopyTap == null ? 0 : _copyWidth);
     final canExpand =
         widget.onTap == null &&
-        (hasDetails || _wraps(context, message, style, messageWidth));
+        (hasDetails || _wraps(context, message, messageStyle, messageWidth));
     final clickable = canExpand || widget.onTap != null;
     return Semantics(
       expanded: canExpand ? _expanded : null,
@@ -153,7 +157,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
                           const SizedBox(height: 2),
                           _logText(
                             message,
-                            style,
+                            messageStyle,
                             maxLines: _expanded ? null : 1,
                           ),
                         ],
@@ -177,7 +181,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
                   ),
               ],
             ),
-            if (_expanded && hasDetails) _details(style, secondary),
+            if (_expanded && hasDetails) _details(content, style, secondary),
           ],
         ),
       ),
@@ -233,9 +237,9 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     );
   }
 
-  Widget _details(TextStyle style, Color secondary) {
-    final errorType = _type;
-    final errorMessage = _errorMessage;
+  Widget _details(_LogContent content, TextStyle style, Color secondary) {
+    final errorType = content.errorType;
+    final errorMessage = content.errorMessage;
     final stack = widget.data.stackTrace;
     return Container(
       margin: const EdgeInsetsDirectional.only(start: 12, end: 6, bottom: 8),
@@ -250,7 +254,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
         children: [
           if (errorType != null)
             Text(
-              errorType,
+              'Type: $errorType',
               style: style.copyWith(color: secondary, fontSize: 12),
             ),
           if (errorMessage != null) _logText(errorMessage, style),
@@ -347,22 +351,44 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     return data.displayMessage.trimRight();
   }
 
-  String? get _errorMessage {
-    var txt =
-        widget.data.exception?.toString() ?? widget.data.error?.toString();
+  _LogContent get _content {
+    final message = _message;
+    final error = widget.data.exception ?? widget.data.error;
+    if (error == null) return _LogContent(message);
 
-    if ((txt?.isNotEmpty ?? false) && txt!.contains('Source stack:')) {
-      txt = 'Data: ${txt.split('Source stack:').first.replaceAll('\n', '')}';
+    final type = error.runtimeType.toString();
+    var text = error.toString().trim();
+    if (text.contains('Source stack:')) {
+      text = 'Data: ${text.split('Source stack:').first.replaceAll('\n', '')}';
     }
-    return txt;
+    if (message.isNotEmpty) {
+      return _LogContent(message, errorType: type, errorMessage: text);
+    }
+    if (text.isEmpty || text == "Instance of '$type'") {
+      return _LogContent(type);
+    }
+
+    // Promote "DioException [connection error]" or the first line of the
+    // failure when handle(error, stack) was called without a message.
+    final heading = _bracketedHeading.firstMatch(text);
+    final end = heading?.end ?? text.indexOf('\n');
+    final title =
+        heading?[1] ?? text.substring(0, end < 0 ? null : end).trimRight();
+    final rest = end < 0 ? '' : text.substring(end).trimLeft();
+    return _LogContent(
+      title,
+      errorType: title.startsWith(type) ? null : type,
+      errorMessage: rest.isEmpty ? null : rest,
+    );
   }
 
-  String? get _type {
-    if (widget.data.exception == null && widget.data.error == null) {
-      return null;
-    }
-    final exceptionType = widget.data.exception?.runtimeType.toString();
-    final errorType = widget.data.error?.runtimeType.toString();
-    return 'Type: ${exceptionType ?? errorType}';
-  }
+  static final _bracketedHeading = RegExp(r'^([\w.]+ \[[^\]\r\n]+\]):');
+}
+
+class _LogContent {
+  const _LogContent(this.message, {this.errorType, this.errorMessage});
+
+  final String message;
+  final String? errorType;
+  final String? errorMessage;
 }

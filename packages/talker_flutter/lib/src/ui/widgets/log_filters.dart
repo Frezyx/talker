@@ -26,10 +26,6 @@ class _LogFiltersState extends State<LogFilters> {
   late final _search = TextEditingController(
     text: widget.controller.filter.searchQuery,
   );
-  bool _expanded = false;
-  bool _overflows = false;
-  static const _toggleWidth = 36.0;
-  static const _fadeWidth = 22.0;
 
   @override
   void didUpdateWidget(LogFilters oldWidget) {
@@ -85,7 +81,10 @@ class _LogFiltersState extends State<LogFilters> {
               children: [
                 _searchField(theme),
                 if (widget.counts.isNotEmpty || selected.isNotEmpty)
-                  _filterStrip(chips)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Wrap(spacing: 5, children: chips),
+                  )
                 else
                   const SizedBox(height: 8),
               ],
@@ -93,85 +92,6 @@ class _LogFiltersState extends State<LogFilters> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _filterStrip(List<Widget> chips) {
-    final foreground = widget.theme.textColor;
-    final background = widget.theme.backgroundColor;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _expanded
-              ? Wrap(spacing: 5, children: chips)
-              : NotificationListener<ScrollMetricsNotification>(
-                  onNotification: (notification) {
-                    final metrics = notification.metrics;
-                    // Measure against the full row even while the toggle is visible.
-                    final overflows =
-                        metrics.maxScrollExtent >
-                        (_overflows ? _toggleWidth + _fadeWidth : 0);
-                    if (overflows != _overflows) {
-                      setState(() => _overflows = overflows);
-                    }
-                    return false;
-                  },
-                  child: Stack(
-                    children: [
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: EdgeInsetsDirectional.only(
-                          end: _overflows ? _fadeWidth : 0,
-                        ),
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: Row(spacing: 5, children: chips),
-                        ),
-                      ),
-                      if (_overflows)
-                        PositionedDirectional(
-                          end: 0,
-                          top: 0,
-                          bottom: 0,
-                          width: _fadeWidth,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: AlignmentDirectional.centerStart,
-                                  end: AlignmentDirectional.centerEnd,
-                                  colors: [
-                                    background.withValues(alpha: 0),
-                                    background,
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-        ),
-        if (_expanded || _overflows)
-          SizedBox(
-            width: _toggleWidth,
-            height: 38,
-            child: IconButton(
-              tooltip: _expanded ? 'Collapse filters' : 'Show all filters',
-              onPressed: () => setState(() => _expanded = !_expanded),
-              color: foreground,
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                _expanded
-                    ? Icons.expand_less_rounded
-                    : Icons.expand_more_rounded,
-                size: 20,
-              ),
-            ),
-          ),
-      ],
     );
   }
 
@@ -237,9 +157,20 @@ class _TypeChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  static const _height = 32.0;
+  static const _verticalPadding = 6.0;
+
+  // Choose the higher-contrast text color for each selected log category.
+  static Color _onFill(Color fill) =>
+      fill.computeLuminance() > 0.179 ? Colors.black : Colors.white;
+
   @override
   Widget build(BuildContext context) {
     final color = accent ?? foreground;
+    final fill = selected
+        ? Color.lerp(color, foreground, 0.22)!.withValues(alpha: 1)
+        : foreground.withValues(alpha: 0.045);
+    final labelColor = selected ? _onFill(fill) : foreground;
     final radius = BorderRadius.circular(6);
     return Semantics(
       selected: selected,
@@ -248,34 +179,30 @@ class _TypeChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: radius,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Ink(
-            decoration: BoxDecoration(
-              color: selected
-                  ? color.withValues(alpha: 0.14)
-                  : foreground.withValues(alpha: 0.045),
-              borderRadius: radius,
-              border: Border.all(
-                color: selected
-                    ? color.withValues(alpha: 0.55)
-                    : foreground.withValues(alpha: 0.13),
+          padding: const EdgeInsets.symmetric(vertical: _verticalPadding),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _height),
+            child: Ink(
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: radius,
+                border: Border.all(
+                  color: selected ? fill : foreground.withValues(alpha: 0.13),
+                ),
               ),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 24),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.all(6),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (accent != null) ...[
                       SizedBox.square(
-                        dimension: 12,
+                        dimension: 14,
                         child: selected
                             ? Icon(
                                 Icons.check_rounded,
-                                color: foreground,
-                                size: 12,
+                                color: labelColor,
+                                size: 14,
                               )
                             : Center(
                                 child: DecoratedBox(
@@ -296,7 +223,7 @@ class _TypeChip extends StatelessWidget {
                           fontSize: 12,
                           height: 1.2,
                           fontWeight: FontWeight.w500,
-                          color: foreground,
+                          color: labelColor,
                         ),
                       ),
                     ),
@@ -306,7 +233,9 @@ class _TypeChip extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.2,
-                        color: foreground.withValues(alpha: 0.72),
+                        color: selected
+                            ? labelColor
+                            : foreground.withValues(alpha: 0.72),
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),

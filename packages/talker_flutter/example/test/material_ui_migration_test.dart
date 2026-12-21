@@ -17,7 +17,7 @@ void main() {
     expect(talkerTheme.textColor, materialTheme.colorScheme.onSurface);
   });
 
-  testWidgets('type chips combine with search and can be reset independently',
+  testWidgets('type chips wrap automatically and reset independently of search',
       (tester) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1;
@@ -47,10 +47,11 @@ void main() {
           of: find.byType(LogFilters),
           matching: find.text(label),
         );
+    double chipTop(String label) => tester.getTopLeft(chip(label)).dy;
+
     expect(find.text('Loaded [cache]'), findsOneWidget);
     expect(find.text('Expired [cache]'), findsNothing);
-    await tester.tap(find.byTooltip('Show all filters'));
-    await tester.pumpAndSettle();
+    expect(chipTop('debug'), greaterThan(chipTop('All')));
     await tester.tap(chip('warning'));
     await tester.pumpAndSettle();
     expect(find.byType(TalkerDataCard), findsNWidgets(2));
@@ -68,10 +69,9 @@ void main() {
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
     expect(find.byType(TalkerDataCard), findsNWidgets(3));
-    await tester.tap(find.byTooltip('Collapse filters'));
-    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(812, 375);
     await tester.pumpAndSettle();
+    expect(chipTop('debug'), chipTop('All'));
     expect(tester.takeException(), isNull);
   });
 

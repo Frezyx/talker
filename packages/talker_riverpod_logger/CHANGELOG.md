@@ -1,3 +1,8 @@
+# 5.4.0
+- [talker_flutter] Migrate to `material_ui` and `cupertino_ui` (issue #514).
+
+Thanks to [Frezyx](https://github.com/Frezyx)
+
 # 5.3.0
 - - [talker] Bump Flutter version to 3.50.0
 

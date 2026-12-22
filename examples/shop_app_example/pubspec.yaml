@@ -9,9 +9,9 @@ dependencies:
   flutter:
     sdk: flutter
 
-  talker_flutter: ^5.3.0
-  talker_dio_logger: ^5.3.0
-  talker_bloc_logger: ^5.3.0
+  talker_flutter: ^5.4.0
+  talker_dio_logger: ^5.4.0
+  talker_bloc_logger: ^5.4.0
   
   get_it: ^7.6.7
   flutter_bloc: ^9.0.0
@@ -20,6 +20,7 @@ dependencies:
   url_launcher: ^6.3.1
   firebase_core: ^2.24.2
   firebase_analytics: ^10.8.0
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:

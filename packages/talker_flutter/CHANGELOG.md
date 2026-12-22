@@ -1,3 +1,9 @@
+# 5.4.0
+
+- Migrate Material and Cupertino widgets and public theme types to `material_ui` and `cupertino_ui`.
+- Remove the legacy `group_button` dependency from the log filter UI.
+- Requires Flutter 3.47 or newer and Dart 3.13 or newer. Applications using `TalkerScreenTheme.fromTheme` must pass `ThemeData` from `package:material_ui/material_ui.dart`.
+
 # 5.3.0
 - - [talker] Bump Flutter version to 3.50.0
 

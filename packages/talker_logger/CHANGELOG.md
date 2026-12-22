@@ -1,3 +1,8 @@
+# 5.4.1
+- [talker] Fix RangeError in DefaultTalkerHistory when maxHistoryItems is 0- #535⁠
+
+Thanks to [amalsaidov](https://github.com/amalsaidov)
+
 # 5.4.0
 - [talker_flutter] Migrate to material_ui and cupertino_ui (issue #514)
 - [talker_flutter] Redesign the logs screen with a more compact and readable UI

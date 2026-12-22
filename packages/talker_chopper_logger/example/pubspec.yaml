@@ -13,7 +13,7 @@ dependencies:
   talker_flutter: ^5.4.0
   chopper: ^8.2.0
   json_annotation: ^4.9.0
-  equatable: ^2.0.7
+  equatable: ^3.0.0
   material_ui: ^1.11.1
 
 dev_dependencies:

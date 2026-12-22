@@ -6,7 +6,16 @@ class DefaultTalkerHistory implements TalkerHistory {
   /// Take [TalkerSettings] as required parameter
   DefaultTalkerHistory(this.settings, {List<TalkerData>? history}) {
     if (history != null) {
-      _history.addAll(history);
+      // Keep only the newest entries allowed by the limit, so a seeded history
+      // (or one carried over by Talker.configure) never exceeds it.
+      final max = settings.maxHistoryItems;
+      if (max > 0) {
+        _history.addAll(
+          history.length > max
+              ? history.sublist(history.length - max)
+              : history,
+        );
+      }
     }
   }
 

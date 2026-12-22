@@ -32,5 +32,34 @@ void main() {
       expect(
           history.history.map((e) => e.message), ['d', 'c'].reversed.toList());
     });
+
+    test('trims seeded history to the limit on construction', () {
+      final history = DefaultTalkerHistory(
+        TalkerSettings(maxHistoryItems: 2, useConsoleLogs: false),
+        history: [log('a'), log('b'), log('c')],
+      );
+      expect(history.history.map((e) => e.message), ['b', 'c']);
+    });
+
+    test('drops seeded history when limit is 0', () {
+      final history = DefaultTalkerHistory(
+        TalkerSettings(maxHistoryItems: 0, useConsoleLogs: false),
+        history: [log('a'), log('b')],
+      );
+      expect(history.history, isEmpty);
+    });
+
+    test('configure with a lower limit trims existing history', () {
+      final talker = Talker(
+        settings: TalkerSettings(maxHistoryItems: 5, useConsoleLogs: false),
+      );
+      for (final m in ['a', 'b', 'c', 'd']) {
+        talker.info(m);
+      }
+      talker.configure(
+        settings: TalkerSettings(maxHistoryItems: 2, useConsoleLogs: false),
+      );
+      expect(talker.history.map((e) => e.message), ['c', 'd']);
+    });
   });
 }

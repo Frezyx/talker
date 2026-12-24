@@ -54,6 +54,19 @@ void main() {
     expect(find.textContaining('\n  "ok": true'), findsOneWidget);
   });
 
+  testWidgets('HTTP errors show the failure type and stack but not its text',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: TalkerDataCard(
+      data: _HttpError(),
+      color: Colors.red,
+    )));
+    expect(find.textContaining('Request failed'), findsOneWidget);
+    expect(find.textContaining('SECRET'), findsNothing);
+    expect(find.text('Type: StateError'), findsOneWidget);
+    expect(find.text('loadItems (api.dart:42)'), findsOneWidget);
+  });
+
   testWidgets('an exception without a message has a title even when collapsed',
       (tester) async {
     final talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
@@ -139,6 +152,21 @@ class _Response extends TalkerLog {
   String generateTextMessage(
           {TimeFormat timeFormat = TimeFormat.timeAndSeconds}) =>
       '[http-response] [GET] /items\nStatus: 200\nTime: 124 ms\nHeaders: {"Authorization":"*****"}\nData: {"ok":true}';
+}
+
+class _HttpError extends TalkerLog {
+  _HttpError()
+      : super(
+          '/items',
+          key: TalkerKey.httpError,
+          title: 'http-error',
+          exception: StateError('Request failed: SECRET'),
+          stackTrace: StackTrace.fromString('loadItems (api.dart:42)'),
+        );
+  @override
+  String generateTextMessage(
+          {TimeFormat timeFormat = TimeFormat.timeAndSeconds}) =>
+      '[http-error] [GET] /items\nStatus: 500\nMessage: Request failed';
 }
 
 class EmptyException implements Exception {

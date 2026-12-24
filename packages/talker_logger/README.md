@@ -124,6 +124,8 @@ Or you can make simple customization with default formatters
 **Result** <br>
 <img src="https://github.com/Frezyx/talker/blob/master/docs/assets/logger/formated_example.png?raw=true">
 
+On iOS, the default output has no colors, because the iOS system log shows color codes as text. Set `output` to change this.
+
 ## Coverage
 [![](https://codecov.io/gh/Frezyx/talker/branch/master/graphs/sunburst.svg)](https://codecov.io/gh/Frezyx/talker/branch/master)
 

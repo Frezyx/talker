@@ -389,6 +389,17 @@ But to do this, you need to use the initialization given in the example. Only wi
 
 As result of this method you will get the same instance of Talker as when creating it through the Talker() constructor but with logging default initialization
 
+On iOS, `TalkerFlutter.init()` shows colored logs in the IDE debug console (VS Code, Cursor), but not in the `flutter run` terminal. To see logs in both, without colors, use the default logger on iOS. On iOS, it also logs in release builds:
+
+```dart
+import 'package:flutter/foundation.dart';
+import 'package:talker_flutter/talker_flutter.dart';
+
+final talker = TalkerFlutter.init(
+  logger: defaultTargetPlatform == TargetPlatform.iOS ? TalkerLogger() : null,
+);
+```
+
 ## TalkerScreen 
 Often you need to check what happening in the application when there is no console at hand. <br>
 There is a TalkerScreen widget from [talker_flutter](https://pub.dev/packages/talker_flutter) package for this situations.<br>

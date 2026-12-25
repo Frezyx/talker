@@ -1,4 +1,4 @@
-5.4.0
 5.4.1
-[talker] Fix RangeError in DefaultTalkerHistory when maxHistoryItems is 0- #535⁠
-amalsaidov
+5.4.2
+[talker] Fix custom titles and colors leaking between Talker instances
+a1573595

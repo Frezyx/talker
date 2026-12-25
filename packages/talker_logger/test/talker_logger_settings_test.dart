@@ -53,14 +53,16 @@ void main() {
     });
 
     test('custom colors stay within their own settings', () {
-      final pen = AnsiPen()..xterm(200);
       final before = TalkerLoggerSettings();
-      final custom = TalkerLoggerSettings(colors: {LogLevel.info: pen});
+      final custom = TalkerLoggerSettings(
+        colors: {LogLevel.info: AnsiPen()..xterm(200)},
+      );
       final after = TalkerLoggerSettings();
+      final defaultColor = (AnsiPen()..blue()).fcolor;
 
-      expect(custom.colors[LogLevel.info], pen);
-      expect(before.colors[LogLevel.info], isNot(pen));
-      expect(after.colors[LogLevel.info], isNot(pen));
+      expect(before.colors[LogLevel.info]?.fcolor, defaultColor);
+      expect(custom.colors[LogLevel.info]?.fcolor, 200);
+      expect(after.colors[LogLevel.info]?.fcolor, defaultColor);
     });
 
     test('copyWith keeps custom colors it does not replace', () {

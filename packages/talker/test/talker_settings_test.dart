@@ -176,14 +176,13 @@ void main() {
 
     test('copyWith does not change the original settings', () {
       final settings = TalkerSettings();
-      final pen = AnsiPen()..xterm(200);
       settings.copyWith(
         titles: {TalkerKey.blocEvent: 'New'},
-        colors: {TalkerKey.blocEvent: pen},
+        colors: {TalkerKey.blocEvent: AnsiPen()..xterm(200)},
       );
 
       expect(settings.titles[TalkerKey.blocEvent], 'bloc-event');
-      expect(settings.colors[TalkerKey.blocEvent], isNot(pen));
+      expect(settings.colors[TalkerKey.blocEvent]?.fcolor, 51);
     });
 
     test('registerKeys adds unique keys to its own settings only', () {

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+import 'package:talker_flutter/src/utils/copy_to_clipboard.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 class TalkerMonitorTypedLogsScreen extends StatelessWidget {
@@ -39,12 +39,11 @@ class TalkerMonitorTypedLogsScreen extends StatelessWidget {
   }
 
   void _copyTalkerDataItemText(BuildContext context, TalkerData data) {
-    final text = data.generateTextMessage();
-    Clipboard.setData(ClipboardData(text: text));
-    _showSnackBar(context, 'Log item is copied in clipboard');
-  }
-
-  void _showSnackBar(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    copyToClipboard(
+      context,
+      data.generateTextMessage(),
+      success: 'Log item is copied in clipboard',
+      failure: 'Could not copy the log item, it may be too large',
+    );
   }
 }

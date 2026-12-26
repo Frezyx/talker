@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.1.1
+## 5.4.2
 
 - Initial release
 - Added `TalkerGraphQLLink` for logging GraphQL operations

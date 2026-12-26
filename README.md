@@ -63,6 +63,7 @@ Talker is designed for any level of customization. <br>
 | [talker_logger](https://github.com/Frezyx/talker/tree/master/packages/talker_logger)                   | [![Pub](https://img.shields.io/pub/v/talker_logger.svg?style=flat-square)](https://pub.dev/packages/talker_logger)                   | Customizable pretty logger for dart/flutter apps                                                                                                                 |
 | [talker_dio_logger](https://github.com/Frezyx/talker/tree/master/packages/talker_dio_logger)           | [![Pub](https://img.shields.io/pub/v/talker_dio_logger.svg?style=flat-square)](https://pub.dev/packages/talker_dio_logger)           | Best logger for [dio](https://pub.dev/packages/dio) http calls                                                                                                   |                                                                                           |
 | [talker_bloc_logger](https://github.com/Frezyx/talker/tree/master/packages/talker_bloc_logger)         | [![Pub](https://img.shields.io/pub/v/talker_bloc_logger.svg?style=flat-square)](https://pub.dev/packages/talker_bloc_logger)         | Best logger for [BLoC](https://pub.dev/packages/bloc) state management library                                                                                   |
+| [talker_bloc_effects](https://github.com/pchkauu/talker_bloc_effects) | [![Pub](https://img.shields.io/pub/v/talker_bloc_effects.svg?style=flat-square)](https://pub.dev/packages/talker_bloc_effects) | BLoC lifecycle and bloc_effects logging through a shared Talker observer. |
 | [talker_riverpod_logger](https://github.com/Frezyx/talker/tree/master/packages/talker_riverpod_logger) | [![Pub](https://img.shields.io/pub/v/talker_riverpod_logger.svg?style=flat-square)](https://pub.dev/packages/talker_riverpod_logger) | Best logger for [Riverpod](https://pub.dev/packages/riverpod) state management library
 | [talker_chopper_logger](https://github.com/Frezyx/talker/tree/master/packages/talker_chopper_logger)   | [![Pub](https://img.shields.io/pub/v/talker_chopper_logger.svg?style=flat-square)](https://pub.dev/packages/talker_chopper_logger)   | Best logger for [Chopper](https://pub.dev/packages/chopper) http calls                                                                           |
 | [talker_http_logger](https://github.com/Frezyx/talker/tree/master/packages/talker_http_logger)         | [![Pub](https://img.shields.io/pub/v/talker_http_logger.svg?style=flat-square)](https://pub.dev/packages/talker_http_logger)         | Best logger for [http](https://pub.dev/packages/http) package                                                                                                    |
@@ -144,7 +145,7 @@ Follow these steps to the coolest experience in error handling
 ### Add dependency
 ```yaml
 dependencies:
-  talker: ^5.1.1
+  talker: ^5.4.2
 ```
 
 ### Easy to use
@@ -357,7 +358,7 @@ Talker Flutter is an extension for the Dart Talker package that adds extra funct
 ### Add dependency
 ```yaml
 dependencies:
-  talker_flutter: ^5.1.1
+  talker_flutter: ^5.4.2
 ```
 
 ### Setup
@@ -601,7 +602,7 @@ Follow these steps to use this package
 ### Add dependency
 ```yaml
 dependencies:
-  talker_dio_logger: ^5.1.1
+  talker_dio_logger: ^5.4.2
 ```
 
 ### Usage
@@ -702,7 +703,7 @@ Follow these steps to use this package
 ### Add dependency
 ```yaml
 dependencies:
-  talker_bloc_logger: ^5.1.1
+  talker_bloc_logger: ^5.4.2
 ```
 
 ### Usage
@@ -790,14 +791,14 @@ Follow these steps to use this package
 ### Add dependency
 ```yaml
 dependencies:
-  talker_riverpod_logger: ^5.1.1
+  talker_riverpod_logger: ^5.4.2
 ```
 
 ### Usage
 Just pass **TalkerRiverpodObserver** to either `ProviderScope` or `ProviderContainer` and it will work
 
 ```dart
-import 'package:talker_riverpod_observer/talker_riverpod_observer.dart';
+import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 
 runApp(
   ProviderScope(
@@ -812,7 +813,7 @@ runApp(
 or
 
 ```dart
-import 'package:talker_riverpod_observer/talker_riverpod_observer.dart';
+import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 
 final container = ProviderContainer(
   observers: [
@@ -872,7 +873,7 @@ You can add your talker instance for TalkerRiverpodLogger if your Appication alr
 In this case, all logs and errors will fall into your unified tracking system
 
 ```dart
-import 'package:talker_riverpod_observer/talker_riverpod_observer.dart';
+import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 import 'package:talker/talker.dart';
 
 final talker = Talker();
@@ -892,7 +893,7 @@ runApp(
 or
 
 ```dart
-import 'package:talker_riverpod_observer/talker_riverpod_observer.dart';
+import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 import 'package:talker/talker.dart';
 
 final talker = Talker();
@@ -920,7 +921,7 @@ Follow these steps to use this package
 ### Add dependency
 ```yaml
 dependencies:
-  talker_chopper_logger: ^5.1.1
+  talker_chopper_logger: ^5.4.2
 ```
 
 ### Usage
@@ -1081,7 +1082,7 @@ Follow these steps to use this package
 ### Add dependency
 ```yaml
 dependencies:
-  talker_grpc_logger: ^5.1.1
+  talker_grpc_logger: ^5.4.2
 ```
 
 ### Usage

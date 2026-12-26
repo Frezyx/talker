@@ -9,13 +9,12 @@ extension TalkerFlutter on Talker {
     TalkerObserver? observer,
     TalkerSettings? settings,
     TalkerFilter? filter,
-  }) =>
-      Talker(
-        logger: logger ?? TalkerLogger(output: _defaultFlutterOutput),
-        observer: observer,
-        settings: settings,
-        filter: filter,
-      );
+  }) => Talker(
+    logger: logger ?? TalkerLogger(output: _defaultFlutterOutput),
+    observer: observer,
+    settings: settings,
+    filter: filter,
+  );
 
   /// Default output function for Flutter:
   /// - On web, prints to console.

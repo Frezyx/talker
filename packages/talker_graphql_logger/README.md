@@ -12,8 +12,8 @@ Add the following dependencies to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  talker: ^5.1.1
-  talker_graphql_logger: ^5.1.1
+  talker: ^5.4.2
+  talker_graphql_logger: ^5.4.2
   graphql: ^5.2.3 # or gql packages
 ```
 

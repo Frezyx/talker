@@ -9,23 +9,28 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  talker_chopper_logger: ^5.1.1
-  talker_flutter: ^5.1.1
+  talker_chopper_logger: ^5.4.2
+  talker_flutter: ^5.4.2
   chopper: ^8.2.0
   json_annotation: ^4.9.0
   equatable: ^2.0.7
+  material_ui: ^1.11.1
 
 dev_dependencies:
   build_runner: ^2.4.15
   chopper_generator: ^8.1.0
   json_serializable: ^6.9.5
-  flutter_lints: ^5.1.1
+  flutter_lints: ^6.0.0
 
 dependency_overrides:
   talker_chopper_logger:
     path: ..
   talker_flutter:
     path: ../../talker_flutter
+  talker:
+    path: ../../talker
+  talker_logger:
+    path: ../../talker_logger
 
 flutter:
   uses-material-design: true

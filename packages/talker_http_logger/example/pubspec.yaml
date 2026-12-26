@@ -13,15 +13,20 @@ dependencies:
   talker_http_logger:
   talker_flutter:
   equatable: ^2.0.7
+  material_ui: ^1.11.1
 
 dev_dependencies:
-  flutter_lints: ^5.1.1
+  flutter_lints: ^6.0.0
 
 dependency_overrides:
   talker_http_logger:
     path: ..
   talker_flutter:
     path: ../../talker_flutter
+  talker:
+    path: ../../talker
+  talker_logger:
+    path: ../../talker_logger
 
 flutter:
   uses-material-design: true

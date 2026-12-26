@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/utils/download_logs/donwload_logs.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -8,20 +8,51 @@ class TalkerViewController extends ChangeNotifier {
     required Talker talker,
     bool expandedLogs = true,
     isLogOrderReversed = true,
-  })  : _expandedLogs = expandedLogs,
-        _isLogOrderReversed = isLogOrderReversed;
+  }) : _expandedLogs = expandedLogs, // ignore: prefer_initializing_formals
+       _isLogOrderReversed = isLogOrderReversed;
 
   /// Filter for selecting specific logs and errors on [TalkerScreen] and [TalkerView]
   /// by their keys [TalkerData.key] and by string query [TalkerFilter.searchQuery]
   /// Works only on screen (don't affect [Talker.filter])
   TalkerFilter _uiFilter = TalkerFilter();
 
+  bool _matchCase = false;
+  bool get matchCase => _matchCase;
+  TalkerData? focusedResult;
+
+  void toggleMatchCase() {
+    _matchCase = !_matchCase;
+    focusedResult = null;
+    notifyListeners();
+  }
+
+  bool matches(TalkerData item) =>
+      filter.filter(item) &&
+      (!matchCase ||
+          (filter.searchQuery ?? '').isEmpty ||
+          item.generateTextMessage().contains(filter.searchQuery!));
+
+  TalkerLogDensity _density = TalkerLogDensity.comfortable;
+  TalkerLogDensity get density => _density;
+  set density(TalkerLogDensity value) {
+    _density = value;
+    _expandedLogs = value != TalkerLogDensity.compact;
+    notifyListeners();
+  }
+
   bool _expandedLogs;
   bool _isLogOrderReversed;
+  bool _showIntervals = false;
+  bool get showIntervals => _showIntervals;
+  set showIntervals(bool value) {
+    _showIntervals = value;
+    notifyListeners();
+  }
 
   /// Filter for selecting specific logs and errors
   TalkerFilter get filter => _uiFilter;
   set filter(TalkerFilter val) {
+    focusedResult = null;
     _uiFilter = val;
     notifyListeners();
   }
@@ -43,24 +74,27 @@ class TalkerViewController extends ChangeNotifier {
 
   /// Method for updating a search query based on errors and logs
   void updateFilterSearchQuery(String query) {
-    _uiFilter = _uiFilter.copyWith(searchQuery: query);
-    notifyListeners();
+    filter = filter.copyWith(searchQuery: query);
   }
 
-  /// Method adds an key to the filter
   void addFilterKey(String key) {
-    _uiFilter = _uiFilter.copyWith(
-      enabledKeys: [..._uiFilter.enabledKeys, key],
+    filter = filter.copyWith(
+      enabledKeys: [...filter.enabledKeys, key],
+      disabledKeys: [...filter.disabledKeys]..remove(key),
     );
-    notifyListeners();
   }
 
-  /// Method removes an key from the filter
   void removeFilterKey(String key) {
-    _uiFilter = _uiFilter.copyWith(
-      enabledKeys: _uiFilter.enabledKeys.where((t) => t != key).toList(),
+    filter = filter.copyWith(enabledKeys: [...filter.enabledKeys]..remove(key));
+  }
+
+  void toggleExcludedKey(String key) {
+    final disabled = [...filter.disabledKeys];
+    if (!disabled.remove(key)) disabled.add(key);
+    filter = filter.copyWith(
+      enabledKeys: [...filter.enabledKeys]..remove(key),
+      disabledKeys: disabled,
     );
-    notifyListeners();
   }
 
   Future<void> downloadLogsFile(String logs) async => await downloadFile(logs);

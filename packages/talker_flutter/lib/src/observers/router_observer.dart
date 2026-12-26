@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 /// Logging NavigatorObserver working on [Talker] base
@@ -11,27 +11,19 @@ class TalkerRouteObserver extends NavigatorObserver {
   @override
   void didPush(Route route, Route? previousRoute) {
     super.didPush(route, previousRoute);
-    if (route.settings.name == null) {
-      return;
-    }
     talker.logCustom(TalkerRouteLog(route: route));
   }
 
   @override
   void didPop(Route route, Route? previousRoute) {
     super.didPop(route, previousRoute);
-    if (route.settings.name == null) {
-      return;
-    }
     talker.logCustom(TalkerRouteLog(route: route, isPush: false));
   }
 }
 
 class TalkerRouteLog extends TalkerLog {
-  TalkerRouteLog({
-    required Route route,
-    bool isPush = true,
-  }) : super(_createMessage(route, isPush));
+  TalkerRouteLog({required Route route, bool isPush = true})
+    : super(_createMessage(route, isPush));
 
   @override
   AnsiPen get pen => AnsiPen()..xterm(135);
@@ -39,14 +31,17 @@ class TalkerRouteLog extends TalkerLog {
   @override
   String get key => TalkerKey.route;
 
-  static String _createMessage(
-    Route<dynamic> route,
-    bool isPush,
-  ) {
+  static String _createMessage(Route<dynamic> route, bool isPush) {
     final buffer = StringBuffer();
     buffer.write(isPush ? 'Open' : 'Close');
-    buffer.write(' route named ');
-    buffer.write(route.settings.name ?? 'null');
+    buffer.write(' ');
+    final routeName = route.settings.name;
+    if (routeName != null) {
+      buffer.write('route named ');
+      buffer.write(routeName);
+    } else {
+      buffer.write(route.runtimeType.toString());
+    }
 
     final args = route.settings.arguments;
     if (args != null) {

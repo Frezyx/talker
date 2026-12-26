@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:http_interceptor/http_interceptor.dart'
     show BaseRequest, BaseResponse;
-import 'package:talker/talker.dart' show AnsiPen, LogLevel;
 import 'package:talker/talker.dart';
 
 typedef RequestFilter = bool Function(BaseRequest request);
@@ -22,7 +21,9 @@ class TalkerHttpLoggerSettings with EquatableMixin {
     this.printRequestData = true,
     this.printRequestHeaders = false,
     this.printRequestCurl = false,
+    this.processStreamedResponse = false,
     this.hiddenHeaders = const <String>{},
+    this.jsonFormatter = const TalkerJsonFormatter(),
     this.requestPen,
     this.responsePen,
     this.errorPen,
@@ -69,6 +70,9 @@ class TalkerHttpLoggerSettings with EquatableMixin {
 
   /// Prints a curl request equivalent of the network call if true
   final bool printRequestCurl;
+
+  /// Process [StreamedResponse] if true. Use with caution as it may impact performance.
+  final bool processStreamedResponse;
 
   /// Field to set custom http request console logs color
   ///```
@@ -119,6 +123,12 @@ class TalkerHttpLoggerSettings with EquatableMixin {
   /// Case insensitive
   final Set<String> hiddenHeaders;
 
+  /// JSON formatter for converting data to pretty string.
+  /// Use [TalkerJsonFormatter] for default formatting,
+  /// [TalkerJsonFormatter(stripQuotes: true)] to strip quotes,
+  /// or [TalkerJsonFormatter.custom(fn)] for custom formatting.
+  final TalkerJsonFormatter jsonFormatter;
+
   TalkerHttpLoggerSettings copyWith({
     bool? enabled,
     LogLevel? logLevel,
@@ -132,6 +142,7 @@ class TalkerHttpLoggerSettings with EquatableMixin {
     bool? printRequestData,
     bool? printRequestHeaders,
     bool? printRequestCurl,
+    bool? processStreamedResponse,
     AnsiPen? requestPen,
     AnsiPen? responsePen,
     AnsiPen? errorPen,
@@ -139,6 +150,7 @@ class TalkerHttpLoggerSettings with EquatableMixin {
     ResponseFilter? responseFilter,
     ResponseFilter? errorFilter,
     Set<String>? hiddenHeaders,
+    TalkerJsonFormatter? jsonFormatter,
   }) =>
       TalkerHttpLoggerSettings(
         enabled: enabled ?? this.enabled,
@@ -153,6 +165,8 @@ class TalkerHttpLoggerSettings with EquatableMixin {
         printRequestData: printRequestData ?? this.printRequestData,
         printRequestHeaders: printRequestHeaders ?? this.printRequestHeaders,
         printRequestCurl: printRequestCurl ?? this.printRequestCurl,
+        processStreamedResponse:
+            processStreamedResponse ?? this.processStreamedResponse,
         requestPen: requestPen ?? this.requestPen,
         responsePen: responsePen ?? this.responsePen,
         errorPen: errorPen ?? this.errorPen,
@@ -160,6 +174,7 @@ class TalkerHttpLoggerSettings with EquatableMixin {
         responseFilter: responseFilter ?? this.responseFilter,
         errorFilter: errorFilter ?? this.errorFilter,
         hiddenHeaders: hiddenHeaders ?? this.hiddenHeaders,
+        jsonFormatter: jsonFormatter ?? this.jsonFormatter,
       );
 
   @override
@@ -175,6 +190,7 @@ class TalkerHttpLoggerSettings with EquatableMixin {
         printRequestData,
         printRequestHeaders,
         printRequestCurl,
+        processStreamedResponse,
         requestPen,
         responsePen,
         errorPen,
@@ -182,5 +198,6 @@ class TalkerHttpLoggerSettings with EquatableMixin {
         responseFilter,
         errorFilter,
         hiddenHeaders,
+        jsonFormatter,
       ];
 }

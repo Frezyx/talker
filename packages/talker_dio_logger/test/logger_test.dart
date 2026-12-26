@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:talker/talker.dart';
 import 'package:talker_dio_logger/dio_logs.dart';
@@ -45,6 +47,38 @@ void main() {
       } catch (_) {}
       expect(talker.history, isNotEmpty);
       expect(talker.history.last, isA<DioErrorLog>());
+    });
+
+    test('onError should fill the base log fields without changing its text',
+        () async {
+      final logger = TalkerDioLogger(
+        talker: talker,
+        settings: TalkerDioLoggerSettings(
+          printErrorData: false,
+          printErrorHeaders: false,
+          printErrorMessage: false,
+        ),
+      );
+      final dio = Dio()
+        ..httpClientAdapter = _ServerErrorAdapter()
+        ..interceptors.add(logger);
+
+      late final DioException exception;
+      try {
+        await dio.get('https://example.com/test');
+      } on DioException catch (e) {
+        exception = e;
+      }
+
+      final TalkerData log = talker.history.last;
+      expect(log.logLevel, LogLevel.error);
+      expect(log.exception, same(exception));
+      expect(log.stackTrace, same(exception.stackTrace));
+      expect(
+        log.generateTextMessage(),
+        '[http-error] [GET] https://example.com/test\n'
+        'Status: 500',
+      );
     });
 
     test('onResponse method should log http response headers', () {
@@ -141,4 +175,17 @@ void main() {
       );
     });
   });
+}
+
+class _ServerErrorAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async =>
+      ResponseBody.fromString('Server error', 500);
+
+  @override
+  void close({bool force = false}) {}
 }

@@ -1,6 +1,7 @@
 // ignore_for_file: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:talker_flutter/src/controller/controller.dart';
 import 'package:talker_flutter/src/ui/talker_settings/widgets/talker_setting_card.dart';
 import 'package:talker_flutter/src/ui/widgets/bottom_sheet.dart';
 import 'package:talker_flutter/talker_flutter.dart';
@@ -11,6 +12,7 @@ class TalkerSettingsBottomSheet extends StatefulWidget {
     required this.talkerScreenTheme,
     required this.talker,
     required this.customSettings,
+    this.controller,
   }) : super(key: key);
 
   /// Theme for customize [TalkerScreen]
@@ -21,6 +23,7 @@ class TalkerSettingsBottomSheet extends StatefulWidget {
 
   /// Custom settings
   final List<CustomSettingsGroup> customSettings;
+  final TalkerViewController? controller;
 
   @override
   State<TalkerSettingsBottomSheet> createState() =>
@@ -40,7 +43,40 @@ class _TalkerSettingsBottomSheetState extends State<TalkerSettingsBottomSheet> {
   Widget build(BuildContext context) {
     final talker = widget.talker.value;
     final theme = Theme.of(context);
+    final colors = widget.talkerScreenTheme;
+    final controller = widget.controller;
     final settings = <Widget>[
+      if (controller != null) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 6,
+            children: [
+              for (final mode in TalkerLogDensity.values)
+                ChoiceChip(
+                  label: Text(mode.label),
+                  selected: mode == controller.density,
+                  showCheckmark: false,
+                  backgroundColor: colors.cardColor,
+                  selectedColor: colors.textColor,
+                  labelStyle: TextStyle(
+                    color: mode == controller.density
+                        ? colors.backgroundColor
+                        : colors.textColor,
+                  ),
+                  onSelected: (_) => setState(() => controller.density = mode),
+                ),
+            ],
+          ),
+        ),
+        TalkerSettingsCard(
+          talkerScreenTheme: colors,
+          title: 'Show time intervals',
+          enabled: controller.showIntervals,
+          onChanged: (value) =>
+              setState(() => controller.showIntervals = value),
+        ),
+      ],
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Text(
@@ -67,9 +103,7 @@ class _TalkerSettingsBottomSheetState extends State<TalkerSettingsBottomSheet> {
         enabled: talker.settings.useConsoleLogs,
         onChanged: (enabled) {
           talker.configure(
-            settings: talker.settings.copyWith(
-              useConsoleLogs: enabled,
-            ),
+            settings: talker.settings.copyWith(useConsoleLogs: enabled),
           );
           widget.talker.notifyListeners();
         },
@@ -81,9 +115,7 @@ class _TalkerSettingsBottomSheetState extends State<TalkerSettingsBottomSheet> {
         enabled: talker.settings.useHistory,
         onChanged: (enabled) {
           talker.configure(
-            settings: talker.settings.copyWith(
-              useHistory: enabled,
-            ),
+            settings: talker.settings.copyWith(useHistory: enabled),
           );
           widget.talker.notifyListeners();
         },
@@ -103,61 +135,57 @@ class _TalkerSettingsBottomSheetState extends State<TalkerSettingsBottomSheet> {
             (key) => TalkerSettingsCard(
               talkerScreenTheme: widget.talkerScreenTheme,
               title: key,
-              enabled: talker.filter.disabledKeys.isEmpty ||
+              enabled:
+                  talker.filter.disabledKeys.isEmpty ||
                   !talker.filter.disabledKeys.contains(key),
               onChanged: (enabled) => _toggleKeySelected(enabled, key),
             ),
           )
           .toList(),
-      ...listenableCustomSettings.value.map(
-        (CustomSettingsGroup group) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Text(
-                  group.title,
-                  textAlign: TextAlign.start,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: widget.talkerScreenTheme.textColor,
-                    fontWeight: FontWeight.w700,
-                  ),
+      ...listenableCustomSettings.value.map((CustomSettingsGroup group) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Text(
+                group.title,
+                textAlign: TextAlign.start,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: widget.talkerScreenTheme.textColor,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              TalkerSettingsCard(
+            ),
+            TalkerSettingsCard(
+              talkerScreenTheme: widget.talkerScreenTheme,
+              title: 'Enabled',
+              enabled: group.enabled,
+              onChanged: (val) {
+                group.onChanged.call(val);
+                widget.talker.notifyListeners();
+              },
+            ),
+            ...group.items.map(
+              (CustomSettingsItem item) => TalkerSettingsCard(
+                canEdit: group.enabled,
+                enabled: item.value,
                 talkerScreenTheme: widget.talkerScreenTheme,
-                title: 'Enabled',
-                enabled: group.enabled,
+                title: item.name,
                 onChanged: (val) {
-                  group.onChanged.call(val);
+                  item.onChanged(val);
                   widget.talker.notifyListeners();
                 },
-              ),
-              ...group.items.map(
-                (CustomSettingsItem item) => TalkerSettingsCard(
-                  canEdit: group.enabled,
-                  enabled: item.value,
-                  talkerScreenTheme: widget.talkerScreenTheme,
-                  title: item.name,
-                  onChanged: (val) {
-                    item.onChanged(val);
-                    widget.talker.notifyListeners();
-                  },
-                  trailing: item.widgetBuilder(
-                    context,
-                    item.value,
-                    group.enabled,
-                  ),
+                trailing: item.widgetBuilder(
+                  context,
+                  item.value,
+                  group.enabled,
                 ),
               ),
-            ],
-          );
-        },
-      ),
+            ),
+          ],
+        );
+      }),
       // Padding(
       //   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       //   child: Text(
@@ -223,10 +251,7 @@ class _TalkerSettingsBottomSheetState extends State<TalkerSettingsBottomSheet> {
       talkerScreenTheme: widget.talkerScreenTheme,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 16),
-          ...settings,
-        ],
+        children: [const SizedBox(height: 16), ...settings],
       ),
     );
   }

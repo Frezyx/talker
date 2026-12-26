@@ -7,7 +7,7 @@ mixin ResponseTime on TalkerLog {
         int.tryParse(headers?[TalkerHttpLogger.kLogsTimeStamp] ?? '');
 
     if (triggerTime != null && triggerTime > 0) {
-      return DateTime.timestamp().millisecondsSinceEpoch - triggerTime;
+      return time.millisecondsSinceEpoch - triggerTime;
     }
 
     return null;

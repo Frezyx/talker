@@ -1,14 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/ui/talker_monitor/talker_monitor_typed_logs_screen.dart';
 import 'package:talker_flutter/src/ui/talker_monitor/widgets/widgets.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 class TalkerMonitor extends StatelessWidget {
-  const TalkerMonitor({
-    Key? key,
-    required this.theme,
-    required this.talker,
-  }) : super(key: key);
+  const TalkerMonitor({Key? key, required this.theme, required this.talker})
+    : super(key: key);
 
   /// Theme for customize [TalkerScreen]
   final TalkerScreenTheme theme;
@@ -32,22 +29,28 @@ class TalkerMonitor extends StatelessWidget {
           final logs = data.whereType<TalkerLog>().toList();
           final errors = data.whereType<TalkerError>().toList();
           final exceptions = data.whereType<TalkerException>().toList();
-          final warnings =
-              logs.where((e) => e.logLevel == LogLevel.warning).toList();
+          final warnings = logs
+              .where((e) => e.logLevel == LogLevel.warning)
+              .toList();
 
           final infos = logs.where((e) => e.logLevel == LogLevel.info).toList();
           final verboseDebug = logs
-              .where((e) =>
-                  e.logLevel == LogLevel.verbose ||
-                  e.logLevel == LogLevel.debug)
+              .where(
+                (e) =>
+                    e.logLevel == LogLevel.verbose ||
+                    e.logLevel == LogLevel.debug,
+              )
               .toList();
 
-          final httpRequests =
-              data.where((e) => e.key == TalkerKey.httpRequest).toList();
-          final httpErrors =
-              data.where((e) => e.key == TalkerKey.httpError).toList();
-          final httpResponses =
-              data.where((e) => e.key == TalkerKey.httpResponse).toList();
+          final httpRequests = data
+              .where((e) => e.key == TalkerKey.httpRequest)
+              .toList();
+          final httpErrors = data
+              .where((e) => e.key == TalkerKey.httpError)
+              .toList();
+          final httpResponses = data
+              .where((e) => e.key == TalkerKey.httpResponse)
+              .toList();
 
           return CustomScrollView(
             slivers: [
@@ -68,7 +71,7 @@ class TalkerMonitor extends StatelessWidget {
                             text: '${httpRequests.length}',
                             style: const TextStyle(color: Colors.white),
                             children: const [
-                              TextSpan(text: ' http requests executed')
+                              TextSpan(text: ' http requests executed'),
                             ],
                           ),
                         ),

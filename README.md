@@ -240,7 +240,7 @@ talker.logCustom(YourCustomLog('Something like your own service message'));
 ### Filter logs
 
 If your app logs `Health check` every few seconds, you can skip those messages
-with `TalkerFilter.simple`. Its callback receives a `TalkerData` entry.
+with `TalkerFilter.where`. Its callback receives a `TalkerData` entry.
 Return `true` to keep it or `false` to skip it.
 
 To skip verbose logs too, use `TalkerFilter.combine` to pair the callback
@@ -252,7 +252,7 @@ and stops as soon as one returns `false`. An empty list accepts all entries.
 final talker = Talker(
   filter: TalkerFilter.combine([
     const TalkerFilter(disabledKeys: [TalkerKey.verbose]),
-    TalkerFilter.simple((item) => item.message != 'Health check'),
+    TalkerFilter.where((item) => item.message != 'Health check'),
   ]),
 );
 

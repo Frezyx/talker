@@ -7,7 +7,7 @@ import 'filters.dart';
 /// The key and search fields of [TalkerFilter] are applied together with
 /// [condition]: a log passes only when it satisfies both.
 ///
-/// Usually created via [TalkerFilter.simple].
+/// Usually created via [TalkerFilter.where].
 /// {@endtemplate}
 class SimpleTalkerFilter extends TalkerFilter {
   /// {@macro simple_talker_filter}

@@ -7,9 +7,15 @@ class TalkerFilter implements _Filter<TalkerData> {
     this.searchQuery,
   });
 
-  /// Accepts an entry when [condition] returns true.
-  const factory TalkerFilter.simple(bool Function(TalkerData item) condition) =
-      SimpleTalkerFilter;
+  /// Keeps entries that match the key and search settings and pass [condition].
+  ///
+  /// Talker calls [condition] only for entries that match those settings.
+  const factory TalkerFilter.where(
+    bool Function(TalkerData item) condition, {
+    List<String> enabledKeys,
+    List<String> disabledKeys,
+    String? searchQuery,
+  }) = SimpleTalkerFilter;
 
   /// Applies [filters] in order until one rejects the entry.
   /// An empty list accepts every entry.

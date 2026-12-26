@@ -10,15 +10,17 @@ void main() {
     _testFilterBySearchText(useTalkerFilter: true);
   });
 
-  _testSimpleFilter();
+  _testWhereFilter();
   _testCombineFilter();
 }
 
 TalkerData _log(String key, [String msg = 'msg']) => TalkerLog(msg, key: key);
 
-void _testSimpleFilter() {
-  group('TalkerFilter.simple', () {
-    final filter = TalkerFilter.simple((item) => item.key == 'error');
+bool _isError(TalkerData item) => item.key == TalkerKey.error;
+
+void _testWhereFilter() {
+  group('TalkerFilter.where', () {
+    const filter = TalkerFilter.where(_isError);
 
     test('passes item when condition returns true', () {
       expect(filter.filter(_log('error')), isTrue);
@@ -28,33 +30,40 @@ void _testSimpleFilter() {
       expect(filter.filter(_log('info')), isFalse);
     });
 
-    test('applies key and search fields together with condition', () {
-      final withKeys = SimpleTalkerFilter(
-        (item) => item.key == 'error',
-        disabledKeys: ['error'],
-      );
-      final withSearch = SimpleTalkerFilter(
-        (item) => item.key == 'error',
-        searchQuery: 'ok',
+    test('checks keys and search text before calling the predicate', () {
+      final calls = <String?>[];
+      final withOptions = TalkerFilter.where(
+        (item) {
+          calls.add(item.message);
+          return item.message != 'Order cancelled';
+        },
+        enabledKeys: ['info', 'debug'],
+        disabledKeys: ['debug'],
+        searchQuery: 'order',
       );
 
-      expect(withKeys.filter(_log('error')), isFalse);
-      expect(withSearch.filter(_log('error', 'ok')), isTrue);
-      expect(withSearch.filter(_log('error', 'nope')), isFalse);
+      expect(withOptions.filter(_log('error', 'Order failed')), isFalse);
+      expect(withOptions.filter(_log('debug', 'Order details')), isFalse);
+      expect(withOptions.filter(_log('info', 'Payment')), isFalse);
+      expect(withOptions.filter(_log('info', 'Order cancelled')), isFalse);
+      expect(withOptions.filter(_log('info', 'Order placed')), isTrue);
+      expect(calls, ['Order cancelled', 'Order placed']);
     });
 
-    test('copyWith keeps custom condition and type', () {
-      final copy = filter.copyWith(disabledKeys: ['verbose']);
+    test('copyWith keeps the predicate and existing options', () {
+      const original = TalkerFilter.where(_isError, searchQuery: 'timeout');
+      final copy = original.copyWith(disabledKeys: ['verbose']);
 
-      expect(copy, isA<SimpleTalkerFilter>());
       expect(copy.disabledKeys, ['verbose']);
-      expect(copy.filter(_log('error')), isTrue);
-      expect(copy.filter(_log('info')), isFalse);
+      expect(copy.filter(_log('error', 'Timeout')), isTrue);
+      expect(copy.filter(_log('error', 'Offline')), isFalse);
+      expect(copy.filter(_log('info', 'Timeout')), isFalse);
+      expect(original.disabledKeys, isEmpty);
     });
 
     test('works as Talker filter', () {
       final talker = Talker(
-        filter: TalkerFilter.simple((item) => item.key == 'error'),
+        filter: TalkerFilter.where((item) => item.key == 'error'),
       );
 
       talker.error('shown');
@@ -69,8 +78,8 @@ void _testSimpleFilter() {
 void _testCombineFilter() {
   group('TalkerFilter.combine', () {
     final filter = TalkerFilter.combine([
-      TalkerFilter.simple((item) => item.key == 'error'),
-      TalkerFilter.simple((item) => item.generateTextMessage().contains('ok')),
+      TalkerFilter.where((item) => item.key == 'error'),
+      TalkerFilter.where((item) => item.generateTextMessage().contains('ok')),
     ]);
 
     test('passes item only when all filters pass', () {
@@ -88,7 +97,7 @@ void _testCombineFilter() {
 
     test('applies disabled keys even when all child filters pass', () {
       final withKeys = MultiTalkerFilter(
-        [TalkerFilter.simple((item) => true)],
+        [TalkerFilter.where((item) => true)],
         disabledKeys: ['info'],
       );
 
@@ -98,7 +107,7 @@ void _testCombineFilter() {
 
     test('applies the parent search query when child filters pass', () {
       final withSearch = TalkerFilter.combine([
-        TalkerFilter.simple((item) => item.key == 'error'),
+        TalkerFilter.where((item) => item.key == 'error'),
       ]).copyWith(searchQuery: 'timeout');
 
       expect(withSearch.filter(_log('error', 'Request timeout')), isTrue);
@@ -119,13 +128,13 @@ void _testCombineFilter() {
       final talker = Talker(
         filter: TalkerFilter.combine([
           TalkerFilter(disabledKeys: ['verbose']),
-          TalkerFilter.simple((item) => item.key != 'debug'),
+          TalkerFilter.where((item) => item.key != 'debug'),
         ]),
       );
 
       talker.info('shown');
       talker.verbose('hidden by keys');
-      talker.debug('hidden by simple');
+      talker.debug('hidden by predicate');
 
       expect(talker.history.length, 1);
     });

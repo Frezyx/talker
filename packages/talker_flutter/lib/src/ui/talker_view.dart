@@ -6,6 +6,7 @@ import 'package:talker_flutter/src/ui/widgets/log_filters.dart';
 import 'package:talker_flutter/src/ui/widgets/talker_view_appbar.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
+import 'detailed_log_keys.dart';
 import 'talker_actions/talker_actions.dart';
 
 class TalkerView extends StatefulWidget {
@@ -342,11 +343,8 @@ class _TalkerViewState extends State<TalkerView> {
     return rows;
   }
 
-  // The same URL can represent requests with entirely different payloads.
   bool _sameLog(TalkerData a, TalkerData b) =>
-      a.key != TalkerKey.httpRequest &&
-      a.key != TalkerKey.httpResponse &&
-      a.key != TalkerKey.httpError &&
+      !detailedLogKeys.contains(a.key) &&
       a.runtimeType == b.runtimeType &&
       a.key == b.key &&
       a.title == b.title &&

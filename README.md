@@ -239,9 +239,14 @@ talker.logCustom(YourCustomLog('Something like your own service message'));
 
 ### Filter logs
 
-Use `TalkerFilter.simple` to keep entries that match a condition.
-Pass several filters to `TalkerFilter.combine` to require every filter to accept
-the entry. An empty list accepts all entries.
+If your app logs `Health check` every few seconds, you can skip those messages
+with `TalkerFilter.simple`. Its callback receives a `TalkerData` entry.
+Return `true` to keep it or `false` to skip it.
+
+To skip verbose logs too, use `TalkerFilter.combine` to pair the callback
+with a key filter. You can include any `TalkerFilter` you've already written.
+An entry passes only if every filter accepts it. Talker checks them in order
+and stops as soon as one returns `false`. An empty list accepts all entries.
 
 ```dart
 final talker = Talker(
@@ -255,6 +260,15 @@ talker.verbose('Request started'); // Filtered by key
 talker.info('Health check'); // Filtered by message
 talker.info('Order confirmed'); // Logged and saved to history
 ```
+
+Only `Order confirmed` reaches the console and `talker.history`. If you want
+to hide entries while browsing but keep them in history, use the filters in
+[TalkerScreen](#talkerscreen) instead.
+
+To narrow the results while the app is running, use
+`talker.filter.copyWith(searchQuery: 'order')`. The copy keeps both rules
+and adds a case-insensitive search for `order`. Pass it as the `filter`
+argument to `talker.configure` to filter new entries. Existing history stays intact.
 
 ### Change log colors
 

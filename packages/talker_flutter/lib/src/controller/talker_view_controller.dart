@@ -14,7 +14,9 @@ class TalkerViewController extends ChangeNotifier {
   /// Filter for selecting specific logs and errors on [TalkerScreen] and [TalkerView]
   /// by their keys [TalkerData.key] and by string query [TalkerFilter.searchQuery]
   /// Works only on screen (don't affect [Talker.filter])
-  TalkerFilter _uiFilter = const TalkerFilter();
+  // Talker 5.4.2 still has a non-const constructor.
+  // ignore: prefer_const_constructors
+  TalkerFilter _uiFilter = TalkerFilter();
 
   bool _matchCase = false;
   bool get matchCase => _matchCase;

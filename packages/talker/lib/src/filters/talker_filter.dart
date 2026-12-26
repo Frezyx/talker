@@ -7,9 +7,12 @@ class TalkerFilter implements _Filter<TalkerData> {
     this.searchQuery,
   });
 
+  /// Accepts an entry when [condition] returns true.
   const factory TalkerFilter.simple(bool Function(TalkerData item) condition) =
       SimpleTalkerFilter;
 
+  /// Applies [filters] in order until one rejects the entry.
+  /// An empty list accepts every entry.
   const factory TalkerFilter.combine(List<TalkerFilter> filters) =
       MultiTalkerFilter;
 

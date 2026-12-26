@@ -77,6 +77,7 @@ Talker is designed for any level of customization. <br>
   - [Get Started](#get-started)
   - [Customization](#⚙️-customization)
     - [Custom logs](#custom-logs)
+    - [Filter logs](#filter-logs)
     - [Change log colors](#change-log-colors)
     - [Change log titles](#change-log-titles)
   - [TalkerObserver](#talkerobserver)
@@ -235,6 +236,25 @@ talker.logCustom(YourCustomLog('Something like your own service message'));
 ```
 
 <p align="center"><a href="https://frezyx.github.io/talker" align="center"><img src="https://github.com/Frezyx/talker/blob/dev/docs/assets/logger/custom_log.png?raw=true"></a></p>
+
+### Filter logs
+
+Use `TalkerFilter.simple` to keep entries that match a condition.
+Pass several filters to `TalkerFilter.combine` to require every filter to accept
+the entry. An empty list accepts all entries.
+
+```dart
+final talker = Talker(
+  filter: TalkerFilter.combine([
+    const TalkerFilter(disabledKeys: [TalkerKey.verbose]),
+    TalkerFilter.simple((item) => item.message != 'Health check'),
+  ]),
+);
+
+talker.verbose('Request started'); // Filtered by key
+talker.info('Health check'); // Filtered by message
+talker.info('Order confirmed'); // Logged and saved to history
+```
 
 ### Change log colors
 

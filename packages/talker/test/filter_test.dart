@@ -86,7 +86,7 @@ void _testCombineFilter() {
       expect(TalkerFilter.combine([]).filter(_log('error')), isTrue);
     });
 
-    test('applies key and search fields together with filters', () {
+    test('applies disabled keys even when all child filters pass', () {
       final withKeys = MultiTalkerFilter(
         [TalkerFilter.simple((item) => true)],
         disabledKeys: ['info'],
@@ -96,13 +96,23 @@ void _testCombineFilter() {
       expect(withKeys.filter(_log('error')), isTrue);
     });
 
+    test('applies the parent search query when child filters pass', () {
+      final withSearch = TalkerFilter.combine([
+        TalkerFilter.simple((item) => item.key == 'error'),
+      ]).copyWith(searchQuery: 'timeout');
+
+      expect(withSearch.filter(_log('error', 'Request timeout')), isTrue);
+      expect(withSearch.filter(_log('error', 'Connection refused')), isFalse);
+    });
+
     test('copyWith keeps combined filters and type', () {
-      final copy = filter.copyWith(searchQuery: 'ok');
+      final copy = filter.copyWith(searchQuery: 'request');
 
       expect(copy, isA<MultiTalkerFilter>());
-      expect(copy.searchQuery, 'ok');
-      expect(copy.filter(_log('error', 'ok')), isTrue);
-      expect(copy.filter(_log('info', 'ok')), isFalse);
+      expect(copy.searchQuery, 'request');
+      expect(copy.filter(_log('error', 'request ok')), isTrue);
+      expect(copy.filter(_log('info', 'request ok')), isFalse);
+      expect(copy.filter(_log('error', 'request failed')), isFalse);
     });
 
     test('works as Talker filter', () {

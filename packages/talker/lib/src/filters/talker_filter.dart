@@ -1,5 +1,10 @@
-import 'package:talker/talker.dart';
+import '../models/talker_data.dart';
+import '../talker_key.dart';
 
+/// Selects log entries by key, search text, or a custom rule.
+///
+/// Use [TalkerFilter.where] for a callback or [TalkerFilter.allOf] to reuse
+/// several filters together.
 class TalkerFilter implements _Filter<TalkerData> {
   const TalkerFilter({
     this.enabledKeys = const [],
@@ -15,7 +20,7 @@ class TalkerFilter implements _Filter<TalkerData> {
     List<String> enabledKeys,
     List<String> disabledKeys,
     String? searchQuery,
-  }) = SimpleTalkerFilter;
+  }) = _WhereFilter;
 
   /// Keeps entries that match the key and search settings and pass every filter.
   ///
@@ -26,21 +31,15 @@ class TalkerFilter implements _Filter<TalkerData> {
     List<String> enabledKeys,
     List<String> disabledKeys,
     String? searchQuery,
-  }) = MultiTalkerFilter;
+  }) = _AllOfFilter;
 
-  /// List of enabled for filter keys
-  /// This is a new way to filter logs by their keys.
-  /// Keys are unique identifiers for logs, which can be set when creating a log.
-  /// All original talker keys here [TalkerKey]
+  /// Keys to include. An empty list allows all keys. See [TalkerKey].
   final List<String> enabledKeys;
 
-  /// List of disabled for filter keys
-  /// This is a new way to filter logs by their keys.
-  /// Keys are unique identifiers for logs, which can be set when creating a log.
-  /// All original talker keys here [TalkerKey]
+  /// Keys to exclude, even if they also appear in [enabledKeys].
   final List<String> disabledKeys;
 
-  /// String query for filtering logs
+  /// Text to match in the formatted entry, ignoring case.
   final String? searchQuery;
 
   @override
@@ -77,6 +76,61 @@ class TalkerFilter implements _Filter<TalkerData> {
       searchQuery: searchQuery ?? this.searchQuery,
     );
   }
+}
+
+class _WhereFilter extends TalkerFilter {
+  const _WhereFilter(
+    this._condition, {
+    super.enabledKeys,
+    super.disabledKeys,
+    super.searchQuery,
+  });
+
+  final bool Function(TalkerData item) _condition;
+
+  @override
+  bool filter(TalkerData item) => super.filter(item) && _condition(item);
+
+  @override
+  TalkerFilter copyWith({
+    List<String>? enabledKeys,
+    List<String>? disabledKeys,
+    String? searchQuery,
+  }) =>
+      TalkerFilter.where(
+        _condition,
+        enabledKeys: enabledKeys ?? this.enabledKeys,
+        disabledKeys: disabledKeys ?? this.disabledKeys,
+        searchQuery: searchQuery ?? this.searchQuery,
+      );
+}
+
+class _AllOfFilter extends TalkerFilter {
+  const _AllOfFilter(
+    this._filters, {
+    super.enabledKeys,
+    super.disabledKeys,
+    super.searchQuery,
+  });
+
+  final List<TalkerFilter> _filters;
+
+  @override
+  bool filter(TalkerData item) =>
+      super.filter(item) && _filters.every((filter) => filter.filter(item));
+
+  @override
+  TalkerFilter copyWith({
+    List<String>? enabledKeys,
+    List<String>? disabledKeys,
+    String? searchQuery,
+  }) =>
+      TalkerFilter.allOf(
+        _filters,
+        enabledKeys: enabledKeys ?? this.enabledKeys,
+        disabledKeys: disabledKeys ?? this.disabledKeys,
+        searchQuery: searchQuery ?? this.searchQuery,
+      );
 }
 
 abstract class _Filter<T> {

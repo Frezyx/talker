@@ -146,6 +146,29 @@ void _testAllOfFilter() {
       expect(copy.filter(_log('error', 'request failed')), isFalse);
     });
 
+    test('clearing a search keeps the rules and existing history', () {
+      final orders = TalkerFilter.allOf(
+        [
+          TalkerFilter.where((item) => item.message != 'Health check'),
+          const TalkerFilter(disabledKeys: [TalkerKey.verbose]),
+        ],
+        searchQuery: 'order',
+      );
+      final talker = Talker(filter: orders);
+      talker.info('Order placed');
+      talker.info('Before clearing');
+
+      talker.configure(filter: orders.copyWith(searchQuery: ''));
+      talker.info('Health check');
+      talker.verbose('Request started');
+      talker.info('After clearing');
+
+      expect(talker.history.map((item) => item.message), [
+        'Order placed',
+        'After clearing',
+      ]);
+    });
+
     test('works as Talker filter', () {
       final talker = Talker(
         filter: TalkerFilter.allOf([

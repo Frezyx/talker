@@ -239,22 +239,16 @@ talker.logCustom(YourCustomLog('Something like your own service message'));
 
 ### Filter logs
 
-If your app logs `Health check` every few seconds, you can skip those messages
-with `TalkerFilter.where`. Its callback receives a `TalkerData` entry.
-Return `true` to keep it or `false` to skip it.
-
-To skip verbose logs too, use `TalkerFilter.allOf` to pair the callback
-with a key filter. You can include any `TalkerFilter` you've already written.
-An entry passes only if every filter accepts it. Talker checks them in order
-and stops as soon as one returns `false`. An empty list accepts all entries.
+If your app logs `Health check` every few seconds, use `TalkerFilter.where`
+to skip those messages. The callback receives a `TalkerData` entry and returns
+`true` to keep it. You can exclude verbose logs in the same call.
 
 ```dart
-final talker = Talker(
-  filter: TalkerFilter.allOf([
-    const TalkerFilter(disabledKeys: [TalkerKey.verbose]),
-    TalkerFilter.where((item) => item.message != 'Health check'),
-  ]),
+final appFilter = TalkerFilter.where(
+  (entry) => entry.message != 'Health check',
+  disabledKeys: [TalkerKey.verbose],
 );
+final talker = Talker(filter: appFilter);
 
 talker.verbose('Request started'); // Filtered by key
 talker.info('Health check'); // Filtered by message
@@ -265,10 +259,30 @@ Only `Order confirmed` reaches the console and `talker.history`. If you want
 to hide entries while browsing but keep them in history, use the filters in
 [TalkerScreen](#talkerscreen) instead.
 
-To narrow the results while the app is running, use
-`talker.filter.copyWith(searchQuery: 'order')`. The copy keeps both rules
-and adds a case-insensitive search for `order`. Pass it as the `filter`
-argument to `talker.configure` to filter new entries. Existing history stays intact.
+Use `TalkerFilter.allOf` to reuse filters together. For example, you can keep
+the rules above and add a filter that skips HTTP requests and responses
+while you debug an order.
+
+```dart
+const skipHttpTraffic = TalkerFilter(
+  disabledKeys: [TalkerKey.httpRequest, TalkerKey.httpResponse],
+);
+final orderFilter = TalkerFilter.allOf(
+  [appFilter, skipHttpTraffic],
+  searchQuery: 'order',
+);
+
+talker.configure(filter: orderFilter);
+```
+
+Both `where` and `allOf` check `enabledKeys`, `disabledKeys` and `searchQuery`
+before running your rules. The search ignores case. With `allOf`, every filter
+must accept the entry. Talker stops at the first rejection. An empty list
+leaves only the key and search settings in effect.
+
+To clear the search and keep both filters, call
+`talker.configure(filter: orderFilter.copyWith(searchQuery: ''))`.
+Changes apply to new entries and leave your history intact.
 
 ### Change log colors
 

@@ -1,3 +1,9 @@
+# 5.4.3
+- [talker] Brand new talker filters
+- [talker] Add `TalkerFilter.where` to filter logs with a callback and `TalkerFilter.allOf` to combine multiple filters.
+
+Thanks to [pavluke](https://github.com/pavluke)
+
 # 5.4.2
 - [talker] Fix custom titles and colors leaking between Talker instances
 

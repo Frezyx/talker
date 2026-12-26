@@ -243,14 +243,14 @@ If your app logs `Health check` every few seconds, you can skip those messages
 with `TalkerFilter.where`. Its callback receives a `TalkerData` entry.
 Return `true` to keep it or `false` to skip it.
 
-To skip verbose logs too, use `TalkerFilter.combine` to pair the callback
+To skip verbose logs too, use `TalkerFilter.allOf` to pair the callback
 with a key filter. You can include any `TalkerFilter` you've already written.
 An entry passes only if every filter accepts it. Talker checks them in order
 and stops as soon as one returns `false`. An empty list accepts all entries.
 
 ```dart
 final talker = Talker(
-  filter: TalkerFilter.combine([
+  filter: TalkerFilter.allOf([
     const TalkerFilter(disabledKeys: [TalkerKey.verbose]),
     TalkerFilter.where((item) => item.message != 'Health check'),
   ]),

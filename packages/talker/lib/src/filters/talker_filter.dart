@@ -17,10 +17,16 @@ class TalkerFilter implements _Filter<TalkerData> {
     String? searchQuery,
   }) = SimpleTalkerFilter;
 
-  /// Applies [filters] in order until one rejects the entry.
-  /// An empty list accepts every entry.
-  const factory TalkerFilter.combine(List<TalkerFilter> filters) =
-      MultiTalkerFilter;
+  /// Keeps entries that match the key and search settings and pass every filter.
+  ///
+  /// Checks [filters] in order and stops at the first rejection.
+  /// If [filters] is empty, only the key and search settings apply.
+  const factory TalkerFilter.allOf(
+    List<TalkerFilter> filters, {
+    List<String> enabledKeys,
+    List<String> disabledKeys,
+    String? searchQuery,
+  }) = MultiTalkerFilter;
 
   /// List of enabled for filter keys
   /// This is a new way to filter logs by their keys.

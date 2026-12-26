@@ -11,7 +11,7 @@ void main() {
   });
 
   _testWhereFilter();
-  _testCombineFilter();
+  _testAllOfFilter();
 }
 
 TalkerData _log(String key, [String msg = 'msg']) => TalkerLog(msg, key: key);
@@ -75,10 +75,10 @@ void _testWhereFilter() {
   });
 }
 
-void _testCombineFilter() {
-  group('TalkerFilter.combine', () {
-    final filter = TalkerFilter.combine([
-      TalkerFilter.where((item) => item.key == 'error'),
+void _testAllOfFilter() {
+  group('TalkerFilter.allOf', () {
+    final filter = TalkerFilter.allOf([
+      const TalkerFilter.where(_isError),
       TalkerFilter.where((item) => item.generateTextMessage().contains('ok')),
     ]);
 
@@ -91,34 +91,56 @@ void _testCombineFilter() {
       expect(filter.filter(_log('info', 'ok')), isFalse);
     });
 
-    test('passes everything for an empty list', () {
-      expect(TalkerFilter.combine([]).filter(_log('error')), isTrue);
+    test('an empty list only applies the parent settings', () {
+      const empty = TalkerFilter.allOf([]);
+      const errors = TalkerFilter.allOf([], enabledKeys: ['error']);
+
+      expect(empty.filter(_log('info')), isTrue);
+      expect(errors.filter(_log('info')), isFalse);
+      expect(errors.filter(_log('error')), isTrue);
     });
 
-    test('applies disabled keys even when all child filters pass', () {
-      final withKeys = MultiTalkerFilter(
-        [TalkerFilter.where((item) => true)],
-        disabledKeys: ['info'],
+    test('checks parent options before running filters in order', () {
+      final calls = <int>[];
+      final withOptions = TalkerFilter.allOf(
+        [
+          TalkerFilter.where((item) {
+            calls.add(1);
+            return false;
+          }),
+          TalkerFilter.where((item) {
+            calls.add(2);
+            return true;
+          }),
+        ],
+        enabledKeys: ['info', 'debug'],
+        disabledKeys: ['debug'],
+        searchQuery: 'order',
       );
 
-      expect(withKeys.filter(_log('info')), isFalse);
-      expect(withKeys.filter(_log('error')), isTrue);
+      expect(withOptions.filter(_log('error', 'Order failed')), isFalse);
+      expect(withOptions.filter(_log('debug', 'Order details')), isFalse);
+      expect(withOptions.filter(_log('info', 'Payment')), isFalse);
+      expect(calls, isEmpty);
+      expect(withOptions.filter(_log('info', 'Order placed')), isFalse);
+      expect(calls, [1]);
     });
 
     test('applies the parent search query when child filters pass', () {
-      final withSearch = TalkerFilter.combine([
-        TalkerFilter.where((item) => item.key == 'error'),
-      ]).copyWith(searchQuery: 'timeout');
+      const withSearch = TalkerFilter.allOf(
+        [TalkerFilter.where(_isError)],
+        searchQuery: 'timeout',
+      );
 
       expect(withSearch.filter(_log('error', 'Request timeout')), isTrue);
       expect(withSearch.filter(_log('error', 'Connection refused')), isFalse);
     });
 
-    test('copyWith keeps combined filters and type', () {
+    test('copyWith applies the new query and keeps both child filters', () {
       final copy = filter.copyWith(searchQuery: 'request');
 
-      expect(copy, isA<MultiTalkerFilter>());
       expect(copy.searchQuery, 'request');
+      expect(copy.filter(_log('error', 'ok')), isFalse);
       expect(copy.filter(_log('error', 'request ok')), isTrue);
       expect(copy.filter(_log('info', 'request ok')), isFalse);
       expect(copy.filter(_log('error', 'request failed')), isFalse);
@@ -126,7 +148,7 @@ void _testCombineFilter() {
 
     test('works as Talker filter', () {
       final talker = Talker(
-        filter: TalkerFilter.combine([
+        filter: TalkerFilter.allOf([
           TalkerFilter(disabledKeys: ['verbose']),
           TalkerFilter.where((item) => item.key != 'debug'),
         ]),
@@ -136,7 +158,7 @@ void _testCombineFilter() {
       talker.verbose('hidden by keys');
       talker.debug('hidden by predicate');
 
-      expect(talker.history.length, 1);
+      expect(talker.history.single.message, 'shown');
     });
   });
 }

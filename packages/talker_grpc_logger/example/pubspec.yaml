@@ -1,6 +1,6 @@
 name: example
 description: A sample command-line application.
-version: 5.4.3
+version: 5.4.4
 publish_to: none
 # repository: https://github.com/my_org/my_repo
 
@@ -10,7 +10,7 @@ environment:
 # Add regular dependencies here.
 dependencies:
   grpc: 5.2.1
-  talker: ^5.4.3
+  talker: ^5.4.4
   talker_grpc_logger:
     path: ../
 

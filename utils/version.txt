@@ -1,4 +1,4 @@
-5.4.2
 5.4.3
-[talker] Brand new talker filters
-pavluke
+5.4.4
+[talker_grpc_logger] Update dependency grpc to v5.2.1
+renovatebot

@@ -23,7 +23,7 @@ Follow these steps to use this package
 ### Add dependency
 ```yaml
 dependencies:
-  talker_http_logger: ^5.4.3
+  talker_http_logger: ^5.4.4
 ```
 
 ### Usage

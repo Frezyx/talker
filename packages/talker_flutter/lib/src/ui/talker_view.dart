@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:talker_flutter/src/controller/controller.dart';
 import 'package:talker_flutter/src/ui/talker_monitor/talker_monitor.dart';
 import 'package:talker_flutter/src/ui/widgets/log_filters.dart';
 import 'package:talker_flutter/src/ui/widgets/talker_view_appbar.dart';
+import 'package:talker_flutter/src/utils/copy_to_clipboard.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
 import 'talker_actions/talker_actions.dart';
@@ -387,12 +387,12 @@ class _TalkerViewState extends State<TalkerView> {
     final text = data.generateTextMessage(
       timeFormat: widget.talker.settings.timeFormat,
     );
-    Clipboard.setData(ClipboardData(text: text));
-    _showSnackBar(context, 'Log item is copied in clipboard');
-  }
-
-  void _showSnackBar(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    copyToClipboard(
+      context,
+      text,
+      success: 'Log item is copied in clipboard',
+      failure: 'Could not copy the log item, it may be too large',
+    );
   }
 
   Future<void> _openActions(BuildContext context) async {
@@ -409,12 +409,12 @@ class _TalkerViewState extends State<TalkerView> {
               icon: Icons.swap_vert,
             ),
             TalkerActionItem(
-              onTap: () => _copyAllLogs(context),
+              onTap: _copyAllLogs,
               title: 'Copy all logs',
               icon: Icons.copy,
             ),
             TalkerActionItem(
-              onTap: () => _copyFilteredLogs(context),
+              onTap: _copyFilteredLogs,
               title: 'Copy filtered logs',
               icon: Icons.copy,
             ),
@@ -457,24 +457,21 @@ class _TalkerViewState extends State<TalkerView> {
     _controller.toggleExpandedLogs();
   }
 
-  void _copyAllLogs(BuildContext context) {
-    Clipboard.setData(
-      ClipboardData(
-        text: widget.talker.history.text(
-          timeFormat: widget.talker.settings.timeFormat,
-        ),
-      ),
-    );
-    _showSnackBar(context, 'All logs copied in buffer');
-  }
+  void _copyAllLogs() =>
+      _copyLogs(widget.talker.history, 'All logs copied in buffer');
 
-  void _copyFilteredLogs(BuildContext context) {
-    Clipboard.setData(
-      ClipboardData(
-        text: _getFilteredLogs(widget.talker.history)
-            .text(timeFormat: widget.talker.settings.timeFormat),
-      ),
+  void _copyFilteredLogs() => _copyLogs(
+    _getFilteredLogs(widget.talker.history),
+    'All filtered logs copied in buffer',
+  );
+
+  void _copyLogs(List<TalkerData> logs, String success) {
+    copyToClipboard(
+      context,
+      logs.text(timeFormat: widget.talker.settings.timeFormat),
+      success: success,
+      failure:
+          'Could not copy logs, they may be too large. Try "Share logs file"',
     );
-    _showSnackBar(context, 'All filtered logs copied in buffer');
   }
 }

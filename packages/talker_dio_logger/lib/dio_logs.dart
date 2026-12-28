@@ -166,7 +166,8 @@ class DioErrorLog extends TalkerLog {
     required this.dioException,
     required this.settings,
   })  : responseTime = _getResponseTime(dioException.requestOptions),
-        super(title);
+        super(title,
+            exception: dioException, stackTrace: dioException.stackTrace);
 
   final DioException dioException;
   final TalkerDioLoggerSettings settings;

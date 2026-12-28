@@ -523,11 +523,14 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     setState(() => _expanded = !_expanded);
   }
 
+  bool get _isHttp =>
+      widget.data.key == TalkerKey.httpError ||
+      widget.data.key == TalkerKey.httpRequest ||
+      widget.data.key == TalkerKey.httpResponse;
+
   String get _message {
     final data = widget.data;
-    if (data.key == TalkerKey.httpError ||
-        data.key == TalkerKey.httpRequest ||
-        data.key == TalkerKey.httpResponse) {
+    if (_isHttp) {
       final text = data.generateTextMessage().trimRight();
       final prefix = '[${data.title}] ';
       return text.startsWith(prefix) ? text.substring(prefix.length) : text;
@@ -541,6 +544,9 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
     if (error == null) return _LogContent(message);
 
     final type = error.runtimeType.toString();
+    // Its text repeats the log and ignores the logger's printError* settings.
+    if (_isHttp) return _LogContent(message, errorType: type);
+
     var text = error.toString().trim();
     if (text.contains('Source stack:')) {
       text = 'Data: ${text.split('Source stack:').first.replaceAll('\n', '')}';

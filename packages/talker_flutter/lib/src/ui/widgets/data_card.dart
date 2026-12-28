@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
+import '../detailed_log_keys.dart';
 import 'http_log.dart';
 
 enum TalkerLogDensity {
@@ -525,9 +526,7 @@ class _TalkerDataCardState extends State<TalkerDataCard> {
 
   String get _message {
     final data = widget.data;
-    if (data.key == TalkerKey.httpError ||
-        data.key == TalkerKey.httpRequest ||
-        data.key == TalkerKey.httpResponse) {
+    if (detailedLogKeys.contains(data.key)) {
       final text = data.generateTextMessage().trimRight();
       final prefix = '[${data.title}] ';
       return text.startsWith(prefix) ? text.substring(prefix.length) : text;

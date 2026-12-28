@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' show log;
 
 import 'package:flutter/foundation.dart';
@@ -18,7 +19,8 @@ extension TalkerFlutter on Talker {
 
   /// Default output function for Flutter:
   /// - On web, prints to console.
-  /// - On iOS/macOS, uses `dart:developer.log`.
+  /// - On iOS, uses `dart:developer.log`.
+  /// - On macOS, prints to console, except in release mode.
   /// - On other platforms, uses `debugPrint`.
   static void _defaultFlutterOutput(String message) {
     if (kIsWeb) {
@@ -29,8 +31,11 @@ extension TalkerFlutter on Talker {
 
     switch (defaultTargetPlatform) {
       case TargetPlatform.iOS:
-      case TargetPlatform.macOS:
         log(message, name: 'Talker');
+        break;
+      case TargetPlatform.macOS:
+        // The root zone avoids a loop when the app sends its prints to Talker.
+        if (!kReleaseMode) message.split('\n').forEach(Zone.root.print);
         break;
       default:
         debugPrint(message);

@@ -126,27 +126,12 @@ runTalkerZonedGuarded(
 ### Using together with other filters
 
 `Talker` accepts only one filter. If you already have your own filter in the
-code, merge them with `TalkerFilter.combine`. A log is shown only when **all**
+code, merge them with `TalkerFilter.allOf`. A log is shown only when **all**
 filters approve it:
 
 ```dart
 final talker = TalkerFlutter.init(
-  filter: TalkerFilter.combine([
-    ExcludeGrpcErrorFilter(),
-    // add your other filters here
-  ]),
-);
-```
-
-### Using together with other filters
-
-`Talker` accepts only one filter. If you already have your own filter in the
-code, merge them with `TalkerFilter.combine`. A log is shown only when **all**
-filters approve it:
-
-```dart
-final talker = TalkerFlutter.init(
-  filter: const TalkerFilter.combine([
+  filter: const TalkerFilter.allOf([
     ExcludeGrpcErrorFilter(),
     // add your other filters here
   ]),

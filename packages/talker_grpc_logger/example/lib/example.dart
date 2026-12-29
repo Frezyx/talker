@@ -9,7 +9,7 @@ import 'hello.pbgrpc.dart';
 
 void main() {
   final talker = Talker(
-    filter: const TalkerFilter.combine([
+    filter: const TalkerFilter.allOf([
       ExcludeGrpcErrorFilter(),
       // add your other filters here
     ]),

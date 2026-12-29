@@ -7,14 +7,14 @@ import 'package:talker_grpc_logger/talker_grpc_logger.dart';
 
 import 'hello.pbgrpc.dart';
 
-void main() {
+Future<void> main() async {
   final talker = Talker(
     filter: const TalkerFilter.allOf([
       ExcludeGrpcErrorFilter(),
       // add your other filters here
     ]),
   );
-  return runZonedGuarded(() async {
+  await runZonedGuarded(() async {
     final channel = GrpcOrGrpcWebClientChannel.toSingleEndpoint(
       host: 'grpcb.in',
       port: 9000,

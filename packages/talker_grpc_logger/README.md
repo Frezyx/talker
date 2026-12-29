@@ -123,6 +123,13 @@ runTalkerZonedGuarded(
 );
 ```
 
+> **Important:** the filter matches every `GrpcError`, not only errors logged by
+> `TalkerGrpcLogger`. Use it only when all relevant gRPC calls go through an
+> enabled `TalkerGrpcLogger`. If the logger is disabled
+> (`TalkerGrpcLoggerSettings.enabled == false`) or some calls are not
+> intercepted, uncaught gRPC errors from those calls will be hidden from
+> Talker's outputs, history and observers without a `grpc-error` entry.
+
 ### Using together with other filters
 
 `Talker` accepts only one filter. If you already have your own filter in the

@@ -1,3 +1,15 @@
+# 5.4.4
+- [talker_grpc_logger] Update dependency grpc to v5.2.1
+- [talker] Update dependency freezed to v4.0.0
+
+Thanks to [renovatebot](https://github.com/renovatebot)
+
+# 5.4.3
+- [talker] Brand new talker filters
+- [talker] Add `TalkerFilter.where` to filter logs with a callback and `TalkerFilter.allOf` to combine multiple filters.
+
+Thanks to [pavluke](https://github.com/pavluke)
+
 # 5.4.2
 - [talker] Fix custom titles and colors leaking between Talker instances
 

@@ -1,4 +1,4 @@
-5.4.1
-5.4.2
-[talker] Fix custom titles and colors leaking between Talker instances
-a1573595
+5.4.3
+5.4.4
+[talker_grpc_logger] Update dependency grpc to v5.2.1
+renovatebot

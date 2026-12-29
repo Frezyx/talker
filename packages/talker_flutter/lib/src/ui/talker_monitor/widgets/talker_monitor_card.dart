@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/src/ui/widgets/base_card.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -59,7 +59,7 @@ class TalkerMonitorCard extends StatelessWidget {
                               fontSize: 14,
                             ),
                           ),
-                        if (subtitleWidget != null) subtitleWidget!
+                        if (subtitleWidget != null) subtitleWidget!,
                       ],
                     ),
                   ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -18,25 +18,20 @@ class TalkerMonitorTypedLogsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: theme.backgroundColor,
-      appBar: AppBar(
-        title: Text('Talker Monitor $typeName'),
-      ),
+      appBar: AppBar(title: Text('Talker Monitor $typeName')),
       body: CustomScrollView(
         slivers: [
           const SliverToBoxAdapter(child: SizedBox(height: 10)),
           SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final data = exceptions[index];
-                return TalkerDataCard(
-                  data: data,
-                  onCopyTap: () => _copyTalkerDataItemText(context, data),
-                  color: data.getFlutterColor(theme),
-                  backgroundColor: theme.cardColor,
-                );
-              },
-              childCount: exceptions.length,
-            ),
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final data = exceptions[index];
+              return TalkerDataCard(
+                data: data,
+                onCopyTap: () => _copyTalkerDataItemText(context, data),
+                color: data.getFlutterColor(theme),
+                backgroundColor: theme.cardColor,
+              );
+            }, childCount: exceptions.length),
           ),
         ],
       ),
@@ -50,8 +45,6 @@ class TalkerMonitorTypedLogsScreen extends StatelessWidget {
   }
 
   void _showSnackBar(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 }

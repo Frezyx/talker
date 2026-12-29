@@ -1,3 +1,6 @@
+// The public onToggleEnabled parameter is stored in a private field.
+// ignore_for_file: prefer_initializing_formals
+
 import 'package:talker_flutter/src/ui/talker_settings/talker_settings.dart';
 
 class CustomSettingsGroup {

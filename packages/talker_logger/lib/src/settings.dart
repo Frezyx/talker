@@ -21,9 +21,8 @@ class TalkerLoggerSettings {
     this.enableColors = true,
   }) {
     if (colors != null) {
-      _defaultColors.addAll(colors);
+      this.colors.addAll(colors);
     }
-    this.colors.addAll(_defaultColors);
   }
 
   /// Field to setup custom log colors
@@ -39,7 +38,7 @@ class TalkerLoggerSettings {
   ///   ),
   /// );
   /// ```
-  final Map<LogLevel, AnsiPen> colors = _defaultColors;
+  final Map<LogLevel, AnsiPen> colors = {..._defaultColors};
 
   ///  Field for enable and disable print logger
   bool enable;
@@ -69,7 +68,7 @@ class TalkerLoggerSettings {
     bool? enableColors,
   }) {
     return TalkerLoggerSettings(
-      colors: colors ?? this.colors,
+      colors: {...this.colors, ...?colors},
       defaultTitle: defaultTitle ?? this.defaultTitle,
       level: level ?? this.level,
       lineSymbol: lineSymbol ?? this.lineSymbol,

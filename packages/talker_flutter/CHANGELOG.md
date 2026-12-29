@@ -1,3 +1,40 @@
+# 5.4.2
+- [talker] Fix custom titles and colors leaking between Talker instances
+
+Thanks to [a1573595](https://github.com/a1573595)
+
+# 5.4.1
+- [talker] Fix RangeError in DefaultTalkerHistory when maxHistoryItems is 0- #535⁠
+
+Thanks to [amalsaidov](https://github.com/amalsaidov)
+
+# 5.4.0
+- [talker_flutter] Migrate to material_ui and cupertino_ui (issue #514)
+- [talker_flutter] Redesign the logs screen with a more compact and readable UI
+- [talker_flutter] Improve log filters with colored chips and long-press exclusion
+- [talker_flutter] Add search highlighting and result navigation
+- [talker_flutter] Add HTTP summaries with expandable headers and formatted JSON
+- [talker_flutter] Improve stack trace readability with collapsible frames
+- [talker_flutter] Group consecutive duplicate logs with a repetition counter
+- [talker_flutter] Add live updates with a jump-to-new-logs button
+- [talker_flutter] Add three display modes: Compact, Comfortable and Detailed
+- [talker_flutter] Add optional time intervals between log entries
+- [talker_flutter] Remove group_button dependency
+- [talker_flutter] Update minimum Flutter version to 3.47 and Dart to 3.13
+
+Thanks to [Frezyx](https://github.com/Frezyx)
+
+# 5.4.0
+
+- Migrate Material and Cupertino widgets and public theme types to `material_ui` and `cupertino_ui`.
+- Remove the legacy `group_button` dependency from the log filter UI.
+- Requires Flutter 3.47 or newer and Dart 3.13 or newer. Applications using `TalkerScreenTheme.fromTheme` must pass `ThemeData` from `package:material_ui/material_ui.dart`.
+
+# 5.3.0
+- - [talker] Bump Flutter version to 3.50.0
+
+Thanks to [Frezyx](https://github.com/Frezyx)
+
 # 5.2.0
 - - [talker_grpc_logger] Add streaming support, events and settings to talker_grpc_logger
 - [talker_grpc_logger] Fix malformed markdown table in Configuration section

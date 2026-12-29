@@ -81,13 +81,11 @@ class TalkerSettings {
         _maxHistoryItems = maxHistoryItems,
         _timeFormat = timeFormat {
     if (colors != null) {
-      _defaultColors.addAll(colors);
+      this.colors.addAll(colors);
     }
     if (titles != null) {
-      _defaultTitles.addAll(titles);
+      this.titles.addAll(titles);
     }
-    this.colors.addAll(_defaultColors);
-    this.titles.addAll(_defaultTitles);
   }
   // _writeToFile = writeToFile;
 
@@ -141,7 +139,7 @@ class TalkerSettings {
   ///   )
   /// );
   /// ```
-  final Map<String, String> titles = _defaultTitles;
+  final Map<String, String> titles = {..._defaultTitles};
 
   /// Custom Logger Colors.
   ///
@@ -166,7 +164,7 @@ class TalkerSettings {
   /// ```
   ///
   /// By using the `colors` field, you can customize the text colors for specific log keys in the console.
-  final Map<String, AnsiPen> colors = _defaultColors;
+  final Map<String, AnsiPen> colors = {..._defaultColors};
 
   /// A list of [TalkerKey]s that can be included in filter by [TalkerScreen] settings
   /// This allows you to register custom keys that can be used for filtering logs in the Talker UI.
@@ -205,8 +203,8 @@ class TalkerSettings {
       useConsoleLogs: useConsoleLogs ?? _useConsoleLogs,
       maxHistoryItems: maxHistoryItems ?? _maxHistoryItems,
       enabled: enabled ?? this.enabled,
-      titles: titles ?? this.titles,
-      colors: colors ?? this.colors,
+      titles: {...this.titles, ...?titles},
+      colors: {...this.colors, ...?colors},
     );
   }
 }

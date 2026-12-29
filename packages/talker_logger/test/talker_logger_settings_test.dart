@@ -51,5 +51,28 @@ void main() {
       expect(updatedSettings.maxLineWidth, equals(80));
       expect(updatedSettings.enableColors, isTrue);
     });
+
+    test('custom colors stay within their own settings', () {
+      final before = TalkerLoggerSettings();
+      final custom = TalkerLoggerSettings(
+        colors: {LogLevel.info: AnsiPen()..xterm(200)},
+      );
+      final after = TalkerLoggerSettings();
+      final defaultColor = (AnsiPen()..blue()).fcolor;
+
+      expect(before.colors[LogLevel.info]?.fcolor, defaultColor);
+      expect(custom.colors[LogLevel.info]?.fcolor, 200);
+      expect(after.colors[LogLevel.info]?.fcolor, defaultColor);
+    });
+
+    test('copyWith keeps custom colors it does not replace', () {
+      final keptPen = AnsiPen()..xterm(200);
+      final newPen = AnsiPen()..xterm(201);
+      final copy = TalkerLoggerSettings(colors: {LogLevel.error: keptPen})
+          .copyWith(colors: {LogLevel.debug: newPen});
+
+      expect(copy.colors[LogLevel.error], keptPen);
+      expect(copy.colors[LogLevel.debug], newPen);
+    });
   });
 }

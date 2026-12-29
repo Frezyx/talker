@@ -3,6 +3,10 @@ analyzer:
     - "lib/generated_plugin_registrant.dart"
     - "**.mocks.dart"
     - "**.gen.dart"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
 
 include: package:flutter_lints/flutter.yaml
 

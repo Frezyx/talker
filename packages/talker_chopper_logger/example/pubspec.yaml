@@ -11,7 +11,7 @@ dependencies:
     sdk: flutter
   talker_chopper_logger: ^5.4.4
   talker_flutter: ^5.4.4
-  chopper: ^8.2.0
+  chopper: ^9.0.0
   json_annotation: ^4.9.0
   equatable: ^2.0.7
   material_ui: ^1.11.1

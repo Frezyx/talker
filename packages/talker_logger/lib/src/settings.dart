@@ -19,7 +19,11 @@ class TalkerLoggerSettings {
     this.lineSymbol = '─',
     this.maxLineWidth = 110,
     this.enableColors = true,
-  }) {
+    this.maxMessageLength,
+  }) : assert(
+          maxMessageLength == null || maxMessageLength >= 0,
+          'maxMessageLength must be null or >= 0',
+        ) {
     if (colors != null) {
       this.colors.addAll(colors);
     }
@@ -59,6 +63,17 @@ class TalkerLoggerSettings {
   /// Field for enable and disable colored logs
   final bool enableColors;
 
+  /// Maximum length of a [String] log message before it is truncated.
+  ///
+  /// When set and a message is longer than this value, only the first
+  /// `maxMessageLength` characters are formatted and printed, followed by
+  /// a marker with the number of removed characters. This avoids spending
+  /// time formatting and printing very large messages.
+  ///
+  /// When `null` (the default), messages are never truncated.
+  /// Non-[String] messages are not truncated.
+  final int? maxMessageLength;
+
   TalkerLoggerSettings copyWith({
     Map<LogLevel, AnsiPen>? colors,
     String? defaultTitle,
@@ -66,6 +81,7 @@ class TalkerLoggerSettings {
     String? lineSymbol,
     int? maxLineWidth,
     bool? enableColors,
+    int? maxMessageLength,
   }) {
     return TalkerLoggerSettings(
       colors: {...this.colors, ...?colors},
@@ -74,6 +90,7 @@ class TalkerLoggerSettings {
       lineSymbol: lineSymbol ?? this.lineSymbol,
       maxLineWidth: maxLineWidth ?? this.maxLineWidth,
       enableColors: enableColors ?? this.enableColors,
+      maxMessageLength: maxMessageLength ?? this.maxMessageLength,
     );
   }
 }

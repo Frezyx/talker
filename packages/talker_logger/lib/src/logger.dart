@@ -53,7 +53,11 @@ class TalkerLogger {
 
     if (_filter.shouldLog(msg, selectedLevel)) {
       final formattedMsg = formatter.fmt(
-        LogDetails(message: msg, level: selectedLevel, pen: selectedPen),
+        LogDetails(
+          message: _truncateMessage(msg),
+          level: selectedLevel,
+          pen: selectedPen,
+        ),
         settings,
       );
       _output(formattedMsg);
@@ -135,6 +139,19 @@ class TalkerLogger {
   /// logger.good('Log good message');
   /// ```
   /// {@endtemplate}
+  /// Truncates [msg] to `settings.maxMessageLength` characters when it is a
+  /// [String] longer than the limit, appending how many characters were
+  /// removed. Returns [msg] unchanged when no limit is set or the limit is
+  /// not exceeded.
+  dynamic _truncateMessage(dynamic msg) {
+    final maxLength = settings.maxMessageLength;
+    if (maxLength == null || msg is! String || msg.length <= maxLength) {
+      return msg;
+    }
+    final removed = msg.length - maxLength;
+    return '${msg.substring(0, maxLength)}... [truncated $removed chars]';
+  }
+
   TalkerLogger copyWith({
     TalkerLoggerSettings? settings,
     LoggerFormatter? formatter,

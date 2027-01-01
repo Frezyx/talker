@@ -172,6 +172,51 @@ void main() {
       );
     });
 
+    group('maxMessageLength', () {
+      TalkerLogger loggerWithLimit(int limit) {
+        return TalkerLogger(
+          settings: TalkerLoggerSettings(
+            enableColors: false,
+            maxMessageLength: limit,
+          ),
+          output: (message) => _messages.add(message),
+        );
+      }
+
+      test('truncates messages longer than the limit', () {
+        loggerWithLimit(5).log('123456789');
+
+        expect(_messages[0], contains('12345... [truncated 4 chars]'));
+        expect(_messages[0], isNot(contains('123456789')));
+      });
+
+      test('keeps messages at or under the limit unchanged', () {
+        loggerWithLimit(5).log('12345');
+
+        expect(_messages[0], contains('12345'));
+        expect(_messages[0], isNot(contains('truncated')));
+      });
+
+      test('does not truncate when no limit is set', () {
+        final logger = TalkerLogger(
+          settings: TalkerLoggerSettings(enableColors: false),
+          output: (message) => _messages.add(message),
+        );
+
+        logger.log('123456789');
+
+        expect(_messages[0], contains('123456789'));
+        expect(_messages[0], isNot(contains('truncated')));
+      });
+
+      test('does not truncate non-String messages', () {
+        loggerWithLimit(5).log(123456789);
+
+        expect(_messages[0], contains('123456789'));
+        expect(_messages[0], isNot(contains('truncated')));
+      });
+    });
+
     test('output function is set correctly in the constructor', () {
       final logs = [];
       final logger = TalkerLogger(output: (message) => logs.add(message));

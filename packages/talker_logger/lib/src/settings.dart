@@ -21,7 +21,7 @@ class TalkerLoggerSettings {
     this.enableColors = true,
     this.maxMessageLength,
   }) {
-    if (maxMessageLength != null && maxMessageLength < 0) {
+    if (maxMessageLength != null && maxMessageLength! < 0) {
       throw ArgumentError.value(
         maxMessageLength,
         'maxMessageLength',

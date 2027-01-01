@@ -53,7 +53,11 @@ class TalkerLogger {
 
     if (_filter.shouldLog(msg, selectedLevel)) {
       final formattedMsg = formatter.fmt(
-        LogDetails(message: msg, level: selectedLevel, pen: selectedPen),
+        LogDetails(
+          message: _truncateMessage(msg),
+          level: selectedLevel,
+          pen: selectedPen,
+        ),
         settings,
       );
       _output(formattedMsg);
@@ -135,6 +139,31 @@ class TalkerLogger {
   /// logger.good('Log good message');
   /// ```
   /// {@endtemplate}
+  /// Truncates [msg] to `settings.maxMessageLength` Unicode code points,
+  /// appending how many characters were removed. Cutting on code-point
+  /// boundaries keeps surrogate pairs (for example emoji) intact.
+  ///
+  /// Returns [msg] unchanged when no limit is set or the limit is not
+  /// exceeded. For non-[String] messages the string representation is
+  /// truncated instead, so logged objects stay bounded too.
+  dynamic _truncateMessage(dynamic msg) {
+    final maxLength = settings.maxMessageLength;
+    if (maxLength == null) {
+      return msg;
+    }
+    final text = msg is String ? msg : msg?.toString();
+    if (text == null) {
+      return msg;
+    }
+    final runes = text.runes;
+    final total = runes.length;
+    if (total <= maxLength) {
+      return msg;
+    }
+    final prefix = String.fromCharCodes(runes.take(maxLength));
+    return '$prefix... [truncated ${total - maxLength} chars]';
+  }
+
   TalkerLogger copyWith({
     TalkerLoggerSettings? settings,
     LoggerFormatter? formatter,

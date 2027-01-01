@@ -209,11 +209,44 @@ void main() {
         expect(_messages[0], isNot(contains('truncated')));
       });
 
-      test('does not truncate non-String messages', () {
+      test('truncates non-String messages by their string representation', () {
         loggerWithLimit(5).log(123456789);
 
-        expect(_messages[0], contains('123456789'));
+        expect(_messages[0], contains('12345... [truncated 4 chars]'));
+        expect(_messages[0], isNot(contains('123456789')));
+      });
+
+      test('keeps non-String messages under the limit unchanged', () {
+        loggerWithLimit(5).log(123);
+
+        expect(_messages[0], contains('123'));
         expect(_messages[0], isNot(contains('truncated')));
+      });
+
+      test('truncates at a Unicode code-point boundary', () {
+        // Each emoji is one code point but two UTF-16 code units, so a
+        // code-unit based cut at 4 would split the second emoji.
+        loggerWithLimit(4).log('a😀b😀cdef');
+
+        expect(_messages[0], contains('a😀b😀... [truncated 4 chars]'));
+      });
+
+      test('rejects a negative limit', () {
+        expect(
+          () => TalkerLoggerSettings(maxMessageLength: -1),
+          throwsArgumentError,
+        );
+      });
+
+      test('copyWith keeps, sets, and clears the limit', () {
+        final limited = TalkerLoggerSettings(maxMessageLength: 5);
+
+        expect(limited.copyWith().maxMessageLength, 5);
+        expect(limited.copyWith(maxMessageLength: 10).maxMessageLength, 10);
+        expect(
+          limited.copyWith(maxMessageLength: null).maxMessageLength,
+          isNull,
+        );
       });
     });
 

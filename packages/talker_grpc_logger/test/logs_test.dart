@@ -142,12 +142,12 @@ Future<void> expectNever(
   }
 }
 
-/// A [Talker] that records every [TalkerLog] passed to [logCustom].
+/// A [Talker] that records every log passed to [logCustom].
 class _CapturingTalker extends Talker {
-  final List<TalkerLog> captured = [];
+  final List<TalkerData> captured = [];
 
   @override
-  void logCustom(TalkerLog log) {
+  void logCustom(TalkerData log) {
     captured.add(log);
     super.logCustom(log);
   }

@@ -2,6 +2,35 @@ import 'dart:async';
 
 import 'package:talker/talker.dart';
 
+/// Wraps an error-level [TalkerLog] so it can be delivered to
+/// [TalkerObserver.onError] while the original log stays in the
+/// stream, history and outputs. Carries the log's Error/Exception
+/// payload, when present, so observers keep the typed failure.
+class _LogAsError extends Error {
+  _LogAsError(this.data);
+
+  final TalkerLog data;
+
+  Object? get payload => data.error ?? data.exception;
+
+  @override
+  String toString() {
+    final payload = this.payload;
+    if (payload != null) return payload.toString();
+    // No payload: the TalkerError carrying this wrapper also
+    // carries the log message, so return only the generated
+    // text's non-message remainder to avoid rendering the
+    // log message twice.
+    final message = data.message;
+    final text = data.generateTextMessage();
+    if (message == null || message.isEmpty) return text;
+    final index = text.indexOf(message);
+    if (index < 0) return text;
+    return '${text.substring(0, index)}${text.substring(index + message.length)}'
+        .trim();
+  }
+}
+
 /// Talker - advanced exception handling and logging
 /// for dart/flutter applications
 class Talker {
@@ -229,12 +258,75 @@ class Talker {
   )
   void logTyped(TalkerLog log) => logCustom(log);
 
+  /// Routes [data] to the observer callback matching its type,
+  /// mirroring the branching in [handle]: [TalkerError] to onError,
+  /// [TalkerException] to onException, everything else to onLog. An
+  /// error/critical-level [TalkerLog] goes to onError wrapped in a
+  /// [TalkerError], mirroring how [error]/[critical] logs without
+  /// an Error/Exception payload are routed.
+  void _notifyObserver(TalkerData data) {
+    if (data is TalkerError) {
+      _observer.onError(data);
+    } else if (data is TalkerException) {
+      _observer.onException(data);
+    } else if (data is TalkerLog &&
+        (data.logLevel == LogLevel.error ||
+            data.logLevel == LogLevel.critical)) {
+      if (data.error is Error) {
+        _observer.onError(_errorFromLog(data));
+      } else if (data.exception is Exception) {
+        _observer.onException(
+          TalkerException(
+            data.exception as Exception,
+            message: data.message,
+            stackTrace: data.stackTrace,
+            key: data.key,
+            title: data.title,
+            logLevel: data.logLevel,
+          )..pen = data.pen,
+        );
+      } else {
+        _observer.onError(_errorFromLog(data));
+      }
+    } else {
+      _observer.onLog(data);
+    }
+  }
+
+  /// Wraps an error-level [TalkerLog] so it can be delivered to
+  /// onError. The payload object is exposed as the wrapper's
+  /// [TalkerError.exception] when present (Sourcery #545 review:
+  /// error-level logs carrying a string exception keep it).
+  /// The original log stays in the stream, history and outputs;
+  /// only the observer receives this wrapper.
+  TalkerError _errorFromLog(TalkerLog data) {
+    final wrapped = _LogAsError(data);
+    // Keep the original message on the wrapper only when the log
+    // carries a non-Error/Exception exception payload (a String in
+    // the observer tests): generateTextMessage then renders
+    // title + message + error text, and the wrapper's error text
+    // is that payload, so the message appears once. When there is
+    // no payload, leave message null so the wrapper's generated
+    // text (the log's own text, via _LogAsError) is the single
+    // rendering of the log message.
+    return TalkerError(
+      wrapped,
+      message: data.message,
+      stackTrace: data.stackTrace,
+      exception: data.exception ?? wrapped.payload,
+      key: data.key,
+      title: data.title,
+      logLevel: data.logLevel,
+    )..pen = data.pen;
+  }
+
   /// {@template logCustom}
   /// Log a new message
   /// created in the full [TalkerLog] model or they subclass
   /// (you can create it by extends of [TalkerLog])
   ///
-  /// [TalkerLog] [log] - log model
+  /// [TalkerData] [log] - log model. It is routed to the observer
+  /// callback matching its type and log level, like [handle].
   /// [LogLevel] [logLevel] - to control logging output
   /// ```dart
   /// class HttpTalkerLog extends TalkerLog {
@@ -253,7 +345,7 @@ class Talker {
   ///   talker.logCustom(httpLog);
   /// ```
   /// {@endtemplate}
-  void logCustom(TalkerLog log) => _handleLogData(log);
+  void logCustom(TalkerData log) => _handleData(log);
 
   /// Log a new critical message
   /// [dynamic] [message] - message describes what happened
@@ -376,16 +468,25 @@ class Talker {
     final key = TalkerKey.fromLogLevel(logLevel);
     final penByLogKey = settings.getPenByKey(key);
     final title = settings.getTitleByKey(key);
+    final msg = message?.toString() ?? '';
     final data = TalkerLog(
       key: key,
-      message?.toString() ?? '',
+      msg,
       title: title,
       exception: exception,
       stackTrace: stackTrace,
       pen: pen ?? penByLogKey,
       logLevel: logLevel,
     );
-    _handleLogData(data);
+    // At error/critical levels the observer receives the typed
+    // wrapper above (like handle()), while stream/history/outputs
+    // keep the original TalkerLog. Lower-level logs carrying an
+    // Error/Exception stay plain logs routed to onLog.
+    if (logLevel == LogLevel.error || logLevel == LogLevel.critical) {
+      _handleData(data);
+    } else {
+      _handleLogData(data);
+    }
   }
 
   void _handleErrorData(TalkerData data) {
@@ -396,11 +497,11 @@ class Talker {
     final isApproved = _isApprovedByFilter(data);
     if (!isApproved) return;
 
-    if (data is TalkerError) _observer.onError(data);
-    if (data is TalkerException) _observer.onException(data);
-
+    // Record before notifying: a reentrant observer callback that
+    // logs synchronously must land after this entry in causal order.
     _talkerStreamController.add(data);
     _handleForOutputs(data);
+    _notifyObserver(data);
     if (settings.useConsoleLogs) {
       _logger.log(
         data.generateTextMessage(timeFormat: settings.timeFormat),
@@ -414,6 +515,14 @@ class Talker {
     TalkerLog data, {
     LogLevel? logLevel,
   }) {
+    _handleData(data, logLevel: logLevel);
+  }
+
+  void _handleData(
+    TalkerData data, {
+    LogLevel? logLevel,
+    AnsiPen? pen,
+  }) {
     // If the Talker is disabled by settings
     if (!settings.enabled) return;
 
@@ -422,22 +531,27 @@ class Talker {
     if (!isApproved) return;
 
     // Log customization setup and configuration
-    var pen = data.pen;
+    var penColor = pen ?? data.pen;
     final key = data.key;
     if (key != null) {
       data.title = settings.getTitleByKey(key);
-      pen = settings.getPenByKey(key, fallbackPen: data.pen);
-      data.pen = pen;
+      penColor = settings.getPenByKey(key, fallbackPen: penColor);
+      data.pen = penColor;
     }
 
-    _observer.onLog(data);
+    // Record before notifying: a reentrant observer callback that
+    // logs synchronously must land after this entry in causal order.
+    // The observer still sees the data first in delivery order for
+    // non-reentrant callbacks because broadcast streams are async,
+    // while history/outputs now precede the callback.
     _talkerStreamController.add(data);
     _handleForOutputs(data);
+    _notifyObserver(data);
     if (settings.useConsoleLogs) {
       _logger.log(
         data.generateTextMessage(timeFormat: settings.timeFormat),
         level: logLevel ?? data.logLevel,
-        pen: pen,
+        pen: penColor,
       );
     }
   }

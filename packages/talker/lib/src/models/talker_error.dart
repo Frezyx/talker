@@ -7,6 +7,7 @@ class TalkerError extends TalkerData {
     Error error, {
     String? message,
     super.stackTrace,
+    super.exception,
     String? key,
     super.title,
     LogLevel? logLevel,

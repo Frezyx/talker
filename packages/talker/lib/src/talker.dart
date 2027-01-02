@@ -2,6 +2,21 @@ import 'dart:async';
 
 import 'package:talker/talker.dart';
 
+/// Wraps an error-level [TalkerLog] that carries no Error/Exception
+/// so it can be delivered to [TalkerObserver.onError].
+class _LogAsError extends Error {
+  _LogAsError(this.data);
+
+  final TalkerLog data;
+
+  @override
+  String toString() {
+    final exception = data.exception;
+    if (exception != null) return exception.toString();
+    return data.message ?? data.generateTextMessage();
+  }
+}
+
 /// Talker - advanced exception handling and logging
 /// for dart/flutter applications
 class Talker {
@@ -229,6 +244,19 @@ class Talker {
   )
   void logTyped(TalkerLog log) => logCustom(log);
 
+  /// Routes [data] to the observer callback matching its type,
+  /// mirroring the branching in [handle]: [TalkerError] to onError,
+  /// [TalkerException] to onException, everything else to onLog.
+  void _notifyObserver(TalkerData data) {
+    if (data is TalkerError) {
+      _observer.onError(data);
+    } else if (data is TalkerException) {
+      _observer.onException(data);
+    } else {
+      _observer.onLog(data);
+    }
+  }
+
   /// {@template logCustom}
   /// Log a new message
   /// created in the full [TalkerLog] model or they subclass
@@ -253,7 +281,7 @@ class Talker {
   ///   talker.logCustom(httpLog);
   /// ```
   /// {@endtemplate}
-  void logCustom(TalkerLog log) => _handleLogData(log);
+  void logCustom(TalkerData log) => _handleData(log);
 
   /// Log a new critical message
   /// [dynamic] [message] - message describes what happened
@@ -376,16 +404,51 @@ class Talker {
     final key = TalkerKey.fromLogLevel(logLevel);
     final penByLogKey = settings.getPenByKey(key);
     final title = settings.getTitleByKey(key);
+    final msg = message?.toString() ?? '';
+    // An attached Error/Exception is routed like handle() does;
+    // an error-level log without one still routes to onError.
+    if (exception is Error) {
+      _handleData(
+        TalkerError(
+          exception,
+          key: key,
+          title: title,
+          message: msg,
+          stackTrace: stackTrace,
+          logLevel: logLevel,
+        ),
+        pen: pen ?? penByLogKey,
+      );
+      return;
+    }
+    if (exception is Exception) {
+      _handleData(
+        TalkerException(
+          exception,
+          key: key,
+          title: title,
+          message: msg,
+          stackTrace: stackTrace,
+          logLevel: logLevel,
+        ),
+        pen: pen ?? penByLogKey,
+      );
+      return;
+    }
     final data = TalkerLog(
       key: key,
-      message?.toString() ?? '',
+      msg,
       title: title,
       exception: exception,
       stackTrace: stackTrace,
       pen: pen ?? penByLogKey,
       logLevel: logLevel,
     );
-    _handleLogData(data);
+    if (logLevel == LogLevel.error || logLevel == LogLevel.critical) {
+      _handleData(data, notifyObserverAsError: true);
+    } else {
+      _handleLogData(data);
+    }
   }
 
   void _handleErrorData(TalkerData data) {
@@ -396,8 +459,7 @@ class Talker {
     final isApproved = _isApprovedByFilter(data);
     if (!isApproved) return;
 
-    if (data is TalkerError) _observer.onError(data);
-    if (data is TalkerException) _observer.onException(data);
+    _notifyObserver(data);
 
     _talkerStreamController.add(data);
     _handleForOutputs(data);
@@ -414,6 +476,15 @@ class Talker {
     TalkerLog data, {
     LogLevel? logLevel,
   }) {
+    _handleData(data, logLevel: logLevel);
+  }
+
+  void _handleData(
+    TalkerData data, {
+    LogLevel? logLevel,
+    AnsiPen? pen,
+    bool notifyObserverAsError = false,
+  }) {
     // If the Talker is disabled by settings
     if (!settings.enabled) return;
 
@@ -422,22 +493,41 @@ class Talker {
     if (!isApproved) return;
 
     // Log customization setup and configuration
-    var pen = data.pen;
+    var penColor = pen ?? data.pen;
     final key = data.key;
     if (key != null) {
       data.title = settings.getTitleByKey(key);
-      pen = settings.getPenByKey(key, fallbackPen: data.pen);
-      data.pen = pen;
+      penColor = settings.getPenByKey(key, fallbackPen: penColor);
+      data.pen = penColor;
     }
 
-    _observer.onLog(data);
+    if (notifyObserverAsError && data is TalkerLog) {
+      // Error-level log carrying no Error/Exception object: there is
+      // no TalkerError/TalkerException to hand to onError/onException,
+      // so notify onError with a TalkerError wrapping the log. The
+      // wrapper's payload keeps the original exception accessible via
+      // _Log.exception (TalkerError.exception is final and empty here).
+      _observer.onError(
+        TalkerError(
+          _LogAsError(data),
+          message: data.message,
+          stackTrace: data.stackTrace,
+          exception: data.exception,
+          key: key ?? data.key,
+          title: data.title,
+          logLevel: data.logLevel,
+        )..pen = penColor,
+      );
+    } else {
+      _notifyObserver(data);
+    }
     _talkerStreamController.add(data);
     _handleForOutputs(data);
     if (settings.useConsoleLogs) {
       _logger.log(
         data.generateTextMessage(timeFormat: settings.timeFormat),
         level: logLevel ?? data.logLevel,
-        pen: pen,
+        pen: penColor,
       );
     }
   }

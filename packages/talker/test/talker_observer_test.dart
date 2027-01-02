@@ -80,12 +80,12 @@ void main() {
       final logMessage = 'log';
       talker.error(logMessage, exception, stack);
 
-      expect(_logsStore.last.message, equals(logMessage));
-      expect(_logsStore.last.exception.toString(), equals(exception));
-      expect(_logsStore.last.stackTrace, equals(stack));
+      expect(_errorsStore.last.message, equals(logMessage));
+      expect(_errorsStore.last.exception.toString(), equals(exception));
+      expect(_errorsStore.last.stackTrace, equals(stack));
 
-      expect(_logsStore, isNotEmpty);
-      expect(_errorsStore, isEmpty);
+      expect(_logsStore, isEmpty);
+      expect(_errorsStore, isNotEmpty);
       expect(_exceptionsStore, isEmpty);
     });
 
@@ -141,9 +141,59 @@ void main() {
       final logMessage = 'log';
       talker.critical(logMessage, exception, stack);
 
-      expect(_logsStore.last.message, equals(logMessage));
-      expect(_logsStore.last.exception.toString(), equals(exception));
-      expect(_logsStore.last.stackTrace, equals(stack));
+      expect(_errorsStore.last.message, equals(logMessage));
+      expect(_errorsStore.last.exception.toString(), equals(exception));
+      expect(_errorsStore.last.stackTrace, equals(stack));
+
+      expect(_logsStore, isEmpty);
+      expect(_errorsStore, isNotEmpty);
+      expect(_exceptionsStore, isEmpty);
+    });
+
+    test('error method with an Error routes to onError', () {
+      final error = ArgumentError('bad argument');
+      final stack = StackTrace.fromString('Test stack');
+      talker.error('log', error, stack);
+
+      expect(_errorsStore.last.error, equals(error));
+      expect(_errorsStore.last.message, equals('log'));
+      expect(_errorsStore.last.stackTrace, equals(stack));
+
+      expect(_errorsStore, isNotEmpty);
+      expect(_logsStore, isEmpty);
+      expect(_exceptionsStore, isEmpty);
+    });
+
+    test('error method with an Exception routes to onException', () {
+      final exception = Exception('boom');
+      final stack = StackTrace.fromString('Test stack');
+      talker.error('log', exception, stack);
+
+      expect(_exceptionsStore.last.exception, equals(exception));
+      expect(_exceptionsStore.last.message, equals('log'));
+      expect(_exceptionsStore.last.stackTrace, equals(stack));
+
+      expect(_exceptionsStore, isNotEmpty);
+      expect(_logsStore, isEmpty);
+      expect(_errorsStore, isEmpty);
+    });
+
+    test('logCustom with a TalkerError routes to onError', () {
+      final error = ArgumentError('bad argument');
+      talker.logCustom(TalkerError(error, message: 'custom'));
+
+      expect(_errorsStore.last.error, equals(error));
+      expect(_errorsStore.last.message, equals('custom'));
+
+      expect(_errorsStore, isNotEmpty);
+      expect(_logsStore, isEmpty);
+      expect(_exceptionsStore, isEmpty);
+    });
+
+    test('logCustom still routes a plain TalkerLog to onLog', () {
+      talker.logCustom(TalkerLog('custom'));
+
+      expect(_logsStore.last.message, equals('custom'));
 
       expect(_logsStore, isNotEmpty);
       expect(_errorsStore, isEmpty);
